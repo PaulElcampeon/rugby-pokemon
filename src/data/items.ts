@@ -211,26 +211,26 @@ export const ITEMS: Record<string, ItemDef> = {
 };
 
 export const TOWN_STAMPS: StampInfo[] = [
-  { id: 'hunts_bookshop', name: "Hunt's Bookshop", street: '9 High Street', category: 'shop', overworldX: 40, overworldY: 54 },
-  { id: 'cafe_vin_cinq', name: 'Café Vin Cinq', street: 'High Street', category: 'cafe', overworldX: 52, overworldY: 53 },
-  { id: 'rare_finds', name: 'Rare Finds Gifts', street: 'High Street', category: 'shop', overworldX: 52, overworldY: 60 },
-  { id: 'the_bull', name: 'The Bull Rugby', street: '28 Sheep Street', category: 'pub', overworldX: 25, overworldY: 50 },
-  { id: 'sheep_cobblers', name: 'Sheep St Cobblers', street: 'Sheep Street', category: 'shop', overworldX: 37, overworldY: 51 },
-  { id: 'the_hideout', name: 'The Hideout Café', street: 'Sheep Street', category: 'cafe', overworldX: 37, overworldY: 59 },
-  { id: 'the_crown', name: 'The Crown Pub', street: 'Market Place', category: 'pub', overworldX: 43, overworldY: 38 },
-  { id: 'molino_coffee', name: 'Molino Coffee', street: 'Market Place', category: 'cafe', overworldX: 59, overworldY: 38 },
-  { id: 'rugby_central', name: 'Rugby Central Mall', street: 'Market Mall', category: 'mall', overworldX: 36, overworldY: 36 },
-  { id: 'bacco_lounge', name: 'Bacco Lounge', street: '16-18 Regent St', category: 'cafe', overworldX: 64, overworldY: 30 },
-  { id: 'rupert_brooke', name: 'The Rupert Brooke', street: 'Regent Street', category: 'pub', overworldX: 74, overworldY: 30 },
-  { id: 'sass_boutique', name: 'Sass Lifestyle', street: 'Regent Street', category: 'shop', overworldX: 83, overworldY: 30 },
-  { id: 'wild_and_free', name: 'Wild & Free Organic', street: '6 Bank Street', category: 'shop', overworldX: 61, overworldY: 22 },
-  { id: 'rugby_theatre', name: 'Rugby Theatre', street: 'Henry Street', category: 'landmark', overworldX: 82, overworldY: 23 },
-  { id: 'st_andrews', name: "St Andrew's Church", street: 'Church Street', category: 'landmark', overworldX: 74, overworldY: 50 },
-  { id: 'merchants_inn', name: 'The Merchants Inn', street: 'Little Church St', category: 'pub', overworldX: 58, overworldY: 57 },
-  { id: 'art_gallery', name: 'Art Gallery & Museum', street: 'Little Elborow St', category: 'landmark', overworldX: 16, overworldY: 54 },
-  { id: 'webb_ellis_museum', name: 'Webb Ellis Museum', street: "St Matthew's St", category: 'landmark', overworldX: 16, overworldY: 64 },
-  { id: 'rugby_school', name: 'Rugby School Hall', street: 'Lawrence Sheriff St', category: 'landmark', overworldX: 36, overworldY: 72 },
-  { id: 'the_courthouse', name: 'The Courthouse Pub', street: '23 North Street', category: 'pub', overworldX: 54, overworldY: 25 }
+  { id: 'hunts_bookshop', name: "Hunt's Bookshop", street: '9 High Street', category: 'shop', overworldX: 75, overworldY: 87 },
+  { id: 'cafe_vin_cinq', name: 'Café Vin Cinq', street: 'High Street', category: 'cafe', overworldX: 88, overworldY: 85 },
+  { id: 'rare_finds', name: 'Rare Finds Gifts', street: 'High Street', category: 'shop', overworldX: 88, overworldY: 97 },
+  { id: 'the_bull', name: 'The Bull Rugby', street: '28 Sheep Street', category: 'pub', overworldX: 51, overworldY: 77 },
+  { id: 'sheep_cobblers', name: 'Sheep St Cobblers', street: 'Sheep Street', category: 'shop', overworldX: 65, overworldY: 80 },
+  { id: 'the_hideout', name: 'The Hideout Café', street: 'Sheep Street', category: 'cafe', overworldX: 65, overworldY: 100 },
+  { id: 'the_crown', name: 'The Crown Pub', street: 'Market Place', category: 'pub', overworldX: 78, overworldY: 62 },
+  { id: 'molino_coffee', name: 'Molino Coffee', street: 'Market Place', category: 'cafe', overworldX: 98, overworldY: 66 },
+  { id: 'rugby_central', name: 'Rugby Central Mall', street: 'Market Mall', category: 'mall', overworldX: 65, overworldY: 54 },
+  { id: 'bacco_lounge', name: 'Bacco Lounge', street: '16-18 Regent St', category: 'cafe', overworldX: 97, overworldY: 54 },
+  { id: 'rupert_brooke', name: 'The Rupert Brooke', street: 'Regent Street', category: 'pub', overworldX: 116, overworldY: 54 },
+  { id: 'sass_boutique', name: 'Sass Lifestyle', street: 'Regent Street', category: 'shop', overworldX: 134, overworldY: 54 },
+  { id: 'wild_and_free', name: 'Wild & Free Organic', street: '6 Bank Street', category: 'shop', overworldX: 102, overworldY: 39 },
+  { id: 'rugby_theatre', name: 'Rugby Theatre', street: 'Henry Street', category: 'landmark', overworldX: 136, overworldY: 41 },
+  { id: 'st_andrews', name: "St Andrew's Church", street: 'Church Street', category: 'landmark', overworldX: 121, overworldY: 91 },
+  { id: 'merchants_inn', name: 'The Merchants Inn', street: 'Little Church St', category: 'pub', overworldX: 96, overworldY: 93 },
+  { id: 'art_gallery', name: 'Art Gallery & Museum', street: 'Little Elborow St', category: 'landmark', overworldX: 36, overworldY: 81 },
+  { id: 'webb_ellis_museum', name: 'Webb Ellis Museum', street: "St Matthew's St", category: 'landmark', overworldX: 36, overworldY: 101 },
+  { id: 'rugby_school', name: 'Rugby School Hall', street: 'Lawrence Sheriff St', category: 'landmark', overworldX: 67, overworldY: 126 },
+  { id: 'the_courthouse', name: 'The Courthouse Pub', street: '23 North Street', category: 'pub', overworldX: 93, overworldY: 39 }
 ];
 
 export const HERITAGE_PLAQUES: Record<string, string> = {

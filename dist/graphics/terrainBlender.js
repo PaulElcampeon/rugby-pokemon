@@ -1,3 +1,4 @@
+import { TILE_SIZE } from './pixelArt.js';
 const ROAD_SET = new Set(['asphalt', 'asphalt_dash_h', 'asphalt_dash_v', 'zebra_h', 'zebra_v']);
 const WALKWAY_SET = new Set(['pavement', 'cobble', 'cobble_warm']);
 const GRASS_SET = new Set(['grass', 'grass_flower', 'tall_grass', 'pitch_grass', 'pitch_line_h', 'pitch_line_v', 'pitch_center']);
@@ -161,6 +162,16 @@ export function drawTerrainTransitions(ctx, map, sprites, x, y, sx, sy) {
     // A. ARCHITECTURAL STONE KERBS & UK DOUBLE-YELLOW LINES ON ROADS!
     // =========================================================
     if (isRoadTile(gt)) {
+        // Skip square kerbs/double-yellows on tiles covered by a smooth circular roundabout!
+        if (map.roundabouts) {
+            for (const rb of map.roundabouts) {
+                const dx = x - rb.cx;
+                const dy = y - rb.cy;
+                if (dx * dx + dy * dy <= (rb.outerRadius + 0.15) * (rb.outerRadius + 0.15)) {
+                    return;
+                }
+            }
+        }
         const isZebra = gt === 'zebra_h' || gt === 'zebra_v';
         // North Kerb (where road meets pavement/walkway/grass above)
         if (up && !isRoadTile(up)) {
@@ -798,4 +809,211 @@ export function drawBelishaBeacon(ctx, sx, sy, animClock) {
     ctx.beginPath();
     ctx.arc(sx + 5, sy + 2, 2, 0, Math.PI * 2);
     ctx.fill();
+}
+// =========================================================
+// TRUE CIRCULAR BRITISH TOWN-CENTRE ROUNDABOUT RENDERER!
+// (Weathered tarmac ring, raised Yorkstone kerbs, UK clockwise arrows,
+// give-way lines, black/white chevron boards, landscaped floral island!)
+// =========================================================
+let asphaltPatternCache = null;
+let grassPatternCache = null;
+export function drawBritishRoundabout(ctx, rb, sprites, camX, camY) {
+    const cx = rb.cx * TILE_SIZE - camX + TILE_SIZE / 2;
+    const cy = rb.cy * TILE_SIZE - camY + TILE_SIZE / 2;
+    const outerR = rb.outerRadius * TILE_SIZE;
+    const islandR = rb.islandRadius * TILE_SIZE;
+    const asphaltImg = sprites.get('tile_asphalt');
+    const grassImg = sprites.get('tile_grass');
+    if (asphaltImg && !asphaltPatternCache) {
+        asphaltPatternCache = ctx.createPattern(asphaltImg, 'repeat');
+    }
+    if (grassImg && !grassPatternCache) {
+        grassPatternCache = ctx.createPattern(grassImg, 'repeat');
+    }
+    ctx.save();
+    // 1. Outer raised circular Yorkstone kerb ring (blends seamlessly with surrounding pavement!)
+    ctx.fillStyle = '#ddd7cb';
+    ctx.beginPath();
+    ctx.arc(cx, cy, outerR + 7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#9e978a';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    // 2. Circular Weathered Tarmac Circulatory Carriageway (aligned to world pattern!)
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, outerR, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.translate(-camX, -camY);
+    ctx.fillStyle = asphaltPatternCache || '#3d434f';
+    ctx.fillRect(cx + camX - outerR - 4, cy + camY - outerR - 4, outerR * 2 + 8, outerR * 2 + 8);
+    ctx.restore();
+    // Carve smooth tarmac approach flares so connecting roads blend into the circle with zero kerb blockers!
+    const flareW = TILE_SIZE * 4.7;
+    ctx.save();
+    ctx.beginPath();
+    for (const dir of rb.exits) {
+        if (dir === 'n')
+            ctx.rect(cx - flareW / 2, cy - outerR - 14, flareW, 30);
+        if (dir === 's')
+            ctx.rect(cx - flareW / 2, cy + outerR - 16, flareW, 30);
+        if (dir === 'w')
+            ctx.rect(cx - outerR - 14, cy - flareW / 2, 30, flareW);
+        if (dir === 'e')
+            ctx.rect(cx + outerR - 16, cy - flareW / 2, 30, flareW);
+    }
+    ctx.clip();
+    ctx.translate(-camX, -camY);
+    ctx.fillStyle = asphaltPatternCache || '#3d434f';
+    ctx.fillRect(cx + camX - outerR - 20, cy + camY - outerR - 20, outerR * 2 + 40, outerR * 2 + 40);
+    ctx.restore();
+    // 3. Recessed outer gutter shadow + subtle double-yellow curve edge
+    ctx.strokeStyle = 'rgba(15, 23, 42, 0.34)';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(cx, cy, outerR - 2, 0, Math.PI * 2);
+    ctx.stroke();
+    // 4. Concentric UK Circulatory White Dashed Lane Divider
+    const midR = (outerR + islandR) / 2;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(241, 245, 249, 0.78)';
+    ctx.lineWidth = 2.5;
+    ctx.setLineDash([14, 12]);
+    ctx.beginPath();
+    ctx.arc(cx, cy, midR, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+    // 5. Authentic UK CLOCKWISE Circulatory Lane Arrows (4 around the carriageway!)
+    for (let i = 0; i < 4; i++) {
+        const ang = (i * Math.PI) / 2 + Math.PI / 4;
+        const ax = cx + Math.cos(ang) * midR;
+        const ay = cy + Math.sin(ang) * midR;
+        ctx.save();
+        ctx.translate(ax, ay);
+        // Tangent clockwise direction = ang + Math.PI / 2
+        ctx.rotate(ang + Math.PI / 2);
+        ctx.fillStyle = 'rgba(248, 250, 252, 0.62)';
+        ctx.beginPath();
+        ctx.moveTo(10, 0);
+        ctx.lineTo(1, -6);
+        ctx.lineTo(1, -2.5);
+        ctx.lineTo(-9, -2.5);
+        ctx.lineTo(-9, 2.5);
+        ctx.lineTo(1, 2.5);
+        ctx.lineTo(1, 6);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+    }
+    // 6. UK Give-Way Double Dashed Lines + Inverted Yield Triangles at every approach arm!
+    for (const dir of rb.exits) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        const rot = dir === 'n' ? -Math.PI / 2 : dir === 's' ? Math.PI / 2 : dir === 'w' ? Math.PI : 0;
+        ctx.rotate(rot);
+        // Double dashed give-way bar across entry half
+        ctx.strokeStyle = 'rgba(248, 250, 252, 0.85)';
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([7, 5]);
+        ctx.beginPath();
+        ctx.moveTo(outerR + 2, -flareW * 0.42);
+        ctx.lineTo(outerR + 2, flareW * 0.42);
+        ctx.moveTo(outerR + 7, -flareW * 0.42);
+        ctx.lineTo(outerR + 7, flareW * 0.42);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        // Inverted Give-Way Triangle on approach lane (left-hand UK side)
+        ctx.strokeStyle = 'rgba(248, 250, 252, 0.72)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(outerR + 14, -22);
+        ctx.lineTo(outerR + 26, -28);
+        ctx.lineTo(outerR + 26, -16);
+        ctx.closePath();
+        ctx.stroke();
+        ctx.restore();
+    }
+    // 7. Raised Central Landscaped Roundabout Island!
+    // Shadow
+    ctx.fillStyle = 'rgba(12, 20, 38, 0.32)';
+    ctx.beginPath();
+    ctx.arc(cx + 3, cy + 4, islandR + 4, 0, Math.PI * 2);
+    ctx.fill();
+    // Chamfered sandstone outer ring kerb
+    ctx.fillStyle = '#ddd7cb';
+    ctx.beginPath();
+    ctx.arc(cx, cy, islandR + 4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#64748b';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    // Lush meadow grass interior
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, islandR - 2, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.translate(-camX, -camY);
+    ctx.fillStyle = grassPatternCache || '#5cb85c';
+    ctx.fillRect(cx + camX - islandR, cy + camY - islandR, islandR * 2, islandR * 2);
+    ctx.restore();
+    // Civic Warwickshire concentric flowerbed ring inside island!
+    if (islandR >= 54) {
+        ctx.strokeStyle = '#15803d';
+        ctx.lineWidth = 8;
+        ctx.beginPath();
+        ctx.arc(cx, cy, islandR - 14, 0, Math.PI * 2);
+        ctx.stroke();
+        // Bright civic blooms (red, gold, purple!)
+        const flowerCount = Math.max(12, Math.round(islandR / 4));
+        for (let i = 0; i < flowerCount; i++) {
+            const a = (i / flowerCount) * Math.PI * 2;
+            const fx = cx + Math.cos(a) * (islandR - 14);
+            const fy = cy + Math.sin(a) * (islandR - 14);
+            ctx.fillStyle = i % 3 === 0 ? '#f43f5e' : i % 3 === 1 ? '#facc15' : '#a855f7';
+            ctx.beginPath();
+            ctx.arc(fx, fy, 3.2, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    }
+    // Iconic UK Black-and-White Roundabout Chevron Boards (`>>>`) on rim facing approaches!
+    for (const dir of rb.exits) {
+        const ang = dir === 'n' ? -Math.PI / 2 : dir === 's' ? Math.PI / 2 : dir === 'w' ? Math.PI : 0;
+        const bx = cx + Math.cos(ang) * (islandR - 3);
+        const by = cy + Math.sin(ang) * (islandR - 3);
+        ctx.save();
+        ctx.translate(bx, by);
+        ctx.rotate(ang + Math.PI / 2);
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(-15, -4, 30, 8);
+        ctx.fillStyle = '#f8fafc';
+        for (let kx = -11; kx <= 8; kx += 8) {
+            ctx.beginPath();
+            ctx.moveTo(kx, -3);
+            ctx.lineTo(kx + 4, 0);
+            ctx.lineTo(kx, 3);
+            ctx.lineTo(kx + 2.5, 3);
+            ctx.lineTo(kx + 6.5, 0);
+            ctx.lineTo(kx + 2.5, -3);
+            ctx.closePath();
+            ctx.fill();
+        }
+        ctx.restore();
+    }
+    // Roundabout Name Signpost Pill cleanly at bottom of island
+    const labelW = Math.min(islandR * 2.1, rb.name.length * 6.5 + 18);
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.86)';
+    ctx.beginPath();
+    ctx.roundRect(cx - labelW / 2, cy + islandR - 12, labelW, 16, 4);
+    ctx.fill();
+    ctx.strokeStyle = '#facc15';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    ctx.fillStyle = '#fef9c3';
+    ctx.font = 'bold 8.5px monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(rb.name, cx, cy + islandR - 4, labelW - 8);
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    ctx.restore();
 }

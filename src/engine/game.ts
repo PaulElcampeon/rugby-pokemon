@@ -7,6 +7,7 @@ import { PixelArtAtlas, TILE_SIZE } from '../graphics/pixelArt.js';
 import { SpriteLibrary } from '../graphics/spriteLibrary.js';
 import {
   drawBelishaBeacon,
+  drawBritishRoundabout,
   drawOrnateStreetProp,
   drawOutdoorGroundTile,
   drawTerrainTransitions
@@ -26,7 +27,7 @@ import {
 // Hi-Bit GBA / Nintendo DS HeartGold resolution: 768x512 (24x16 tiles of 32x32px!)
 export const VIEW_W = 768;
 export const VIEW_H = 512;
-const SAVE_KEY = 'pokemon_rugby_town_v1';
+const SAVE_KEY = 'pokemon_rugby_town_v2';
 
 interface RuntimeNpc extends NpcDef {
   homeX: number;
@@ -149,11 +150,11 @@ const WEATHER_LABELS: Record<WeatherMode, string> = {
 
 // Chimney smoke anchor coordinates on traditional Rugby pub roofs (tile coords)
 const PUB_CHIMNEYS: [number, number][] = [
-  [41, 31], // The Crown
-  [24, 45], // The Bull
-  [56, 53], // Merchants Inn
-  [71, 28], // Rupert Brooke
-  [54, 21]  // The Courthouse
+  [76, 57],  // The Crown
+  [49, 72],  // The Bull
+  [94, 88],  // Merchants Inn
+  [113, 50], // Rupert Brooke
+  [92, 35]   // The Courthouse
 ];
 
 export class RugbyGameEngine {
@@ -167,13 +168,13 @@ export class RugbyGameEngine {
   private runtimeNpcs: Record<string, RuntimeNpc[]> = {};
   private currentMapId = 'overworld';
 
-  // Player state
-  private playerX = 50;
-  private playerY = 46;
-  private fromX = 50;
-  private fromY = 46;
-  private playerPx = 50 * TILE_SIZE;
-  private playerPy = 46 * TILE_SIZE;
+  // Player state (Market Place facing 1887 Jubilee Clock Tower!)
+  private playerX = 87;
+  private playerY = 74;
+  private fromX = 87;
+  private fromY = 74;
+  private playerPx = 87 * TILE_SIZE;
+  private playerPy = 74 * TILE_SIZE;
   private playerDir: Direction = 'up';
   private isMoving = false;
   private moveProgress = 0;
@@ -281,11 +282,11 @@ export class RugbyGameEngine {
       });
     }
 
-    // Seed gentle Rugby town pigeons flying over Market Place & parks
-    for (let i = 0; i < 6; i++) {
+    // Seed gentle Rugby town pigeons flying over Market Place, ring road & parks
+    for (let i = 0; i < 10; i++) {
       this.birds.push({
-        x: (25 + Math.random() * 55) * TILE_SIZE,
-        y: (12 + Math.random() * 55) * TILE_SIZE,
+        x: (32 + Math.random() * 112) * TILE_SIZE,
+        y: (14 + Math.random() * 115) * TILE_SIZE,
         vx: (Math.random() < 0.5 ? 1 : -1) * (28 + Math.random() * 20),
         vy: -6 + Math.random() * 12,
         wingPhase: Math.random() * Math.PI * 2
@@ -621,10 +622,10 @@ export class RugbyGameEngine {
 
   private startNewGame() {
     this.currentMapId = 'overworld';
-    this.playerX = 50;
-    this.playerY = 46;
-    this.fromX = 50;
-    this.fromY = 46;
+    this.playerX = 87;
+    this.playerY = 74;
+    this.fromX = 87;
+    this.fromY = 74;
     this.playerPx = this.playerX * TILE_SIZE;
     this.playerPy = this.playerY * TILE_SIZE;
     this.playerDir = 'up';
@@ -843,7 +844,7 @@ export class RugbyGameEngine {
     this.updateNpcs(dt);
 
     const running = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight');
-    const speedTilesPerSec = running ? (this.hasTurboShoes ? 9.5 : 7.4) : 4.8;
+    const speedTilesPerSec = running ? (this.hasTurboShoes ? 12.0 : 9.2) : 5.6;
 
     if (this.isMoving) {
       this.moveProgress += dt * speedTilesPerSec;
@@ -1493,10 +1494,21 @@ export class RugbyGameEngine {
       }
     }
 
+    // 1b. True Circular British Roundabouts (smooth tarmac ring, kerbs, UK clockwise arrows & floral islands!)
+    if (m.isOutdoor && m.roundabouts) {
+      for (const rb of m.roundabouts) {
+        const rcx = rb.cx * TILE_SIZE - camX + TILE_SIZE / 2;
+        const rcy = rb.cy * TILE_SIZE - camY + TILE_SIZE / 2;
+        const padPx = (rb.outerRadius + 3) * TILE_SIZE;
+        if (rcx + padPx < 0 || rcx - padPx > VIEW_W || rcy + padPx < 0 || rcy - padPx > VIEW_H) continue;
+        drawBritishRoundabout(ctx, rb, this.sprites, camX, camY);
+      }
+    }
+
     // Animated swimming mallard ducks on Caldecott Park pond!
     if (m.isOutdoor) {
-      const pondCx = 33 * TILE_SIZE - camX;
-      const pondCy = 7 * TILE_SIZE - camY;
+      const pondCx = 61 * TILE_SIZE - camX;
+      const pondCy = 12 * TILE_SIZE - camY;
       if (pondCx > -180 && pondCx < VIEW_W + 180 && pondCy > -120 && pondCy < VIEW_H + 120) {
         for (const [phase, radX, radY] of [[0, 64, 24], [2.8, 42, 18]]) {
           const ang = this.animClock * 0.45 + phase;
@@ -1609,6 +1621,30 @@ export class RugbyGameEngine {
         drawables.push({
           sortY: (b.y + b.h) * TILE_SIZE - 4,
           draw: () => this.drawIllustratedBuilding(ctx, b, bx, by, bw, bh, isDusk)
+        });
+      }
+    }
+
+    // Centerpiece English Oak Trees inside landscaped Roundabout islands!
+    if (m.isOutdoor && m.roundabouts) {
+      for (const rb of m.roundabouts) {
+        if (!rb.hasTrees) continue;
+        const cx = rb.cx * TILE_SIZE - camX + 16;
+        const baseY = rb.cy * TILE_SIZE - camY + 20;
+        if (cx < -90 || cx > VIEW_W + 90 || baseY < -90 || baseY > VIEW_H + 90) continue;
+        drawables.push({
+          sortY: rb.cy * TILE_SIZE + 20,
+          draw: () => {
+            ctx.fillStyle = 'rgba(12, 24, 18, 0.28)';
+            ctx.beginPath();
+            ctx.ellipse(cx + 3, baseY - 2, 30, 10, 0, 0, Math.PI * 2);
+            ctx.fill();
+            if (oakImg) {
+              ctx.drawImage(oakImg, Math.round(cx - 40), Math.round(baseY - 78), 80, 82);
+            } else {
+              ctx.drawImage(oakFallback, Math.round(cx - 24), Math.round(baseY - 54));
+            }
+          }
         });
       }
     }
@@ -1918,8 +1954,8 @@ export class RugbyGameEngine {
     const prevPy = this.playerPy;
     const prevWeather = this.weather;
     this.weather = 'afternoon';
-    this.playerPx = 50 * TILE_SIZE + Math.sin(this.animClock * 0.35) * 90;
-    this.playerPy = 43 * TILE_SIZE;
+    this.playerPx = 87 * TILE_SIZE + Math.sin(this.animClock * 0.35) * 90;
+    this.playerPy = 70 * TILE_SIZE;
     this.renderWorld(ctx);
     this.playerPx = prevPx;
     this.playerPy = prevPy;
@@ -2123,25 +2159,62 @@ export class RugbyGameEngine {
 
     ctx.fillStyle = '#3c8c45';
     ctx.fillRect(mx, my, mw, mh);
+    // Urban town centre core inside the Ring Road
     ctx.fillStyle = '#9eaab8';
-    ctx.fillRect(mx + 4 * sx, my + 20 * sy, 88 * sx, 50 * sy);
-    // Roads
-    ctx.fillStyle = '#475569';
-    ctx.fillRect(mx + 3 * sx, my + 17 * sy, 89 * sx, 3 * sy);
-    ctx.fillRect(mx + 48 * sx, my + 20 * sy, 5 * sx, 17 * sy);
-    ctx.fillRect(mx + 62 * sx, my + 43 * sy, 29 * sx, 4 * sy);
-    ctx.fillRect(mx + 7 * sx, my + 66 * sy, 65 * sx, 4 * sy);
-    // Historic Cobbles
-    ctx.fillStyle = '#dec9a6';
-    ctx.fillRect(mx + 38 * sx, my + 37 * sy, 25 * sx, 11 * sy);
-    ctx.fillRect(mx + 45 * sx, my + 47 * sy, 5 * sx, 19 * sy);
-    ctx.fillRect(mx + 29 * sx, my + 42 * sy, 5 * sx, 24 * sy);
-    ctx.fillRect(mx + 53 * sx, my + 33 * sy, 37 * sx, 4 * sy);
-    // Rugby Central & The Close
+    ctx.fillRect(mx + 25 * sx, my + 31 * sy, 125 * sx, 85 * sy);
+    // Caldecott Park Pond & St Andrew's Churchyard green
     ctx.fillStyle = '#38bdf8';
-    ctx.fillRect(mx + 16 * sx, my + 22 * sy, 24 * sx, 15 * sy);
+    ctx.fillRect(mx + 54 * sx, my + 8 * sy, 15 * sx, 9 * sy);
+    ctx.fillStyle = '#4ade80';
+    ctx.fillRect(mx + 109 * sx, my + 81 * sy, 36 * sx, 31 * sy);
+    // Outer Ring Road + Outbound Highway Spokes (Evreux Way, Corporation/Warwick St, Clifton Rd, Lawrence Sheriff/Whitehall Rd!)
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(mx + 3 * sx, my + 26 * sy, 170 * sx, 5 * sy);   // Evreux Way / Oliver St / Clifton E
+    ctx.fillRect(mx + 20 * sx, my + 2 * sy, 5 * sx, 144 * sy);   // Newbold / Corporation / Warwick / Dunchurch
+    ctx.fillRect(mx + 150 * sx, my + 2 * sy, 5 * sx, 144 * sy);  // Railway Terr / Clifton Rd / Murray Rd
+    ctx.fillRect(mx + 3 * sx, my + 116 * sy, 170 * sx, 5 * sy);  // Lawford / Lawrence Sheriff / Whitehall / Hillmorton
+    ctx.fillRect(mx + 152 * sx, my + 74 * sy, 21 * sx, 5 * sy);  // East Moultrie Spur
+    // Inner Tarmac Arteries (North St & Church St)
+    ctx.fillRect(mx + 85 * sx, my + 31 * sy, 5 * sx, 33 * sy);
+    ctx.fillRect(mx + 101 * sx, my + 74 * sy, 51 * sx, 5 * sy);
+    // Historic Cobbles & Independent Quarter Streets
+    ctx.fillStyle = '#dec9a6';
+    ctx.fillRect(mx + 73 * sx, my + 63 * sy, 29 * sx, 15 * sy);  // Market Place
+    ctx.fillRect(mx + 80 * sx, my + 78 * sy, 5 * sx, 38 * sy);   // High St
+    ctx.fillRect(mx + 56 * sx, my + 66 * sy, 5 * sx, 50 * sy);   // Sheep St
+    ctx.fillRect(mx + 90 * sx, my + 56 * sy, 60 * sx, 4 * sy);   // Regent St
+    ctx.fillRect(mx + 90 * sx, my + 41 * sy, 38 * sx, 3 * sy);   // Bank St
+    ctx.fillRect(mx + 126 * sx, my + 31 * sy, 4 * sx, 25 * sy);  // Henry St
+    ctx.fillRect(mx + 25 * sx, my + 63 * sy, 48 * sx, 4 * sy);   // Chapel St
+    ctx.fillRect(mx + 101 * sx, my + 79 * sy, 4 * sx, 37 * sy);  // Little Church St
+    ctx.fillRect(mx + 25 * sx, my + 84 * sy, 31 * sx, 3 * sy);   // Little Elborow St
+    ctx.fillRect(mx + 25 * sx, my + 104 * sy, 31 * sx, 3 * sy);  // St Matthew's St
+    // Rugby Central Mall & The Close Pitch
+    ctx.fillStyle = '#0284c7';
+    ctx.fillRect(mx + 46 * sx, my + 40 * sy, 26 * sx, 15 * sy);
     ctx.fillStyle = '#22c55e';
-    ctx.fillRect(mx + 45 * sx, my + 72 * sy, 34 * sx, 9 * sy);
+    ctx.fillRect(mx + 78 * sx, my + 124 * sy, 49 * sx, 17 * sy);
+
+    // Draw all 5 Real Circular Roundabouts on the Town Map!
+    if (ow.roundabouts) {
+      for (const rb of ow.roundabouts) {
+        const rcx = mx + (rb.cx + 0.5) * sx;
+        const rcy = my + (rb.cy + 0.5) * sy;
+        const rrOut = rb.outerRadius * ((sx + sy) * 0.5);
+        const rrIsl = rb.islandRadius * ((sx + sy) * 0.5);
+        ctx.fillStyle = '#334155';
+        ctx.beginPath();
+        ctx.arc(rcx, rcy, rrOut, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+        ctx.fillStyle = '#4ade80';
+        ctx.beginPath();
+        ctx.arc(rcx, rcy, Math.max(3.5, rrIsl), 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
 
     // Compass Rose (Top-right of map)
     ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
@@ -2155,22 +2228,6 @@ export class RugbyGameEngine {
     ctx.fillStyle = '#f8fafc';
     ctx.fillText('▲', mx + mw - 24, my + 34);
     ctx.textAlign = 'left';
-
-    const drawMapLabel = (txt: string, lx: number, ly: number) => {
-      ctx.font = 'bold 11px monospace';
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
-      ctx.fillText(txt, lx + 1.5, ly + 1.5);
-      ctx.fillStyle = '#f8fafc';
-      ctx.fillText(txt, lx, ly);
-    };
-    drawMapLabel('CALDECOTT PARK', mx + 122, my + 32);
-    drawMapLabel('RUGBY CENTRAL', mx + 72, my + 128);
-    drawMapLabel('REGENT ST', mx + 260, my + 166);
-    drawMapLabel('MARKET', mx + 186, my + 190);
-    drawMapLabel('SHEEP', mx + 104, my + 266);
-    drawMapLabel('HIGH', mx + 188, my + 266);
-    drawMapLabel('CHURCH ST', mx + 292, my + 208);
-    drawMapLabel('THE CLOSE', mx + 214, my + 340);
 
     TOWN_STAMPS.forEach((st, idx) => {
       const door = OVERWORLD_DOORS[st.id];
@@ -2189,6 +2246,23 @@ export class RugbyGameEngine {
       ctx.fillStyle = '#fde047';
       ctx.fillRect(Math.round(mx + this.playerX * sx - 4), Math.round(my + this.playerY * sy - 4), 9, 9);
     }
+
+    const drawMapLabel = (txt: string, lx: number, ly: number) => {
+      ctx.font = 'bold 10px monospace';
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+      ctx.fillText(txt, lx + 1.2, ly + 1.2);
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillText(txt, lx, ly);
+    };
+    drawMapLabel('CALDECOTT PARK', mx + 150, my + 36);
+    drawMapLabel('EVREUX WAY', mx + 168, my + 78);
+    drawMapLabel('RUGBY CENTRAL', mx + 100, my + 122);
+    drawMapLabel('REGENT ST', mx + 236, my + 152);
+    drawMapLabel('MARKET', mx + 178, my + 186);
+    drawMapLabel('SHEEP', mx + 102, my + 272);
+    drawMapLabel('HIGH', mx + 174, my + 272);
+    drawMapLabel('CHURCH ST', mx + 266, my + 195);
+    drawMapLabel('THE CLOSE', mx + 208, my + 336);
 
     // Right Directory Panel
     this.drawGbaBox(ctx, 460, 16, 292, 426, '#fdfcf7', '#1e3a8a');

@@ -226,6 +226,17 @@ export interface BuildingSpritePlacement {
   extraHeadroomPx?: number;
 }
 
+export interface RoundaboutDef {
+  id: string;
+  name: string;
+  cx: number; // center tile x (can be integer or .5)
+  cy: number; // center tile y
+  outerRadius: number; // outer carriageway radius in tiles
+  islandRadius: number; // central landscaped island radius in tiles
+  exits: ('n' | 's' | 'e' | 'w')[];
+  hasTrees?: boolean;
+}
+
 export interface GameMap {
   id: string;
   name: string;
@@ -243,6 +254,7 @@ export interface GameMap {
   signs: BuildingSign[];
   heroProps: HeroProp[];
   buildings?: BuildingSpritePlacement[];
+  roundabouts?: RoundaboutDef[];
   zones?: ZoneRect[];
   stampId?: string;
 }
