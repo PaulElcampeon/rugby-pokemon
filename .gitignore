@@ -3,4 +3,4 @@ public/
 .wrangler/
 .DS_Store
 *.log
-tools/process_sprites
+data/*.xml

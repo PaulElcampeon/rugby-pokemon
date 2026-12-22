@@ -1,9 +1,19 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-const XML_PATH =
-  '/Users/pauloladele/.gemini/antigravity/brain/1e7d2bfc-4faa-4a82-bd89-34f965d96c23/scratch/rugby_osm_full.xml';
+const XML_PATH = process.argv[2] || process.env.OSM_XML_PATH || path.resolve('data/rugby_osm_full.xml');
 const OUT_PATH = path.resolve('src/data/rugbyOsmData.ts');
+
+if (!fs.existsSync(XML_PATH)) {
+  console.error(`OSM XML not found at: ${XML_PATH}`);
+  console.error(
+    'Download fresh OpenStreetMap XML for Rugby Town Centre first:\n' +
+      '  curl -A "rugby-pokemon/1.0" "https://api.openstreetmap.org/api/0.6/map?bbox=-1.2688,52.3674,-1.2528,52.3768" -o data/rugby_osm_full.xml\n' +
+      'Then run:\n' +
+      '  node tools/compile_osm_rugby.mjs data/rugby_osm_full.xml'
+  );
+  process.exit(1);
+}
 
 const MIN_LON = -1.2688;
 const MAX_LON = -1.2528;
