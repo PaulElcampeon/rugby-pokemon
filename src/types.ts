@@ -235,6 +235,7 @@ export interface VectorRoad {
   kind: 'trunk' | 'primary' | 'secondary' | 'tertiary' | 'residential' | 'pedestrian' | 'park_path';
   widthTiles: number;
   points: [number, number][];
+  oneway?: boolean;
 }
 
 export interface ParkPolygon {

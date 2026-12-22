@@ -23,7 +23,6 @@ function round1(v) {
   return Math.round(v * 10) / 10;
 }
 
-// Douglas-Peucker polyline simplification (in tile units)
 function simplify(pts, eps) {
   if (pts.length <= 2) return pts;
   let maxD = 0;
@@ -55,7 +54,6 @@ function simplify(pts, eps) {
   return [pts[0], pts[pts.length - 1]];
 }
 
-// Clip a polyline to [minX..maxX, minY..maxY] by splitting into in-bounds segments
 function clipPolyline(pts, minX, minY, maxX, maxY) {
   const clampPt = ([x, y]) => [
     Math.max(minX, Math.min(maxX, x)),
@@ -68,16 +66,12 @@ function clipPolyline(pts, minX, minY, maxX, maxY) {
     const p = pts[i];
     const prev = i > 0 ? pts[i - 1] : null;
     if (inBox(p)) {
-      if (cur.length === 0 && prev && !inBox(prev)) {
-        cur.push(clampPt(prev));
-      }
+      if (cur.length === 0 && prev && !inBox(prev)) cur.push(clampPt(prev));
       cur.push(clampPt(p));
-    } else {
-      if (cur.length > 0) {
-        cur.push(clampPt(p));
-        if (cur.length >= 2) segments.push(cur);
-        cur = [];
-      }
+    } else if (cur.length > 0) {
+      cur.push(clampPt(p));
+      if (cur.length >= 2) segments.push(cur);
+      cur = [];
     }
   }
   if (cur.length >= 2) segments.push(cur);
@@ -101,7 +95,7 @@ for (const m of xml.matchAll(/<way id="(\d+)"[^>]*>([\s\S]*?)<\/way>/g)) {
   ways.push({ id: m[1], nds, tags });
 }
 
-// 1. Cluster real OSM roundabouts + compute exact real approach angles!
+// 1. Cluster real OSM roundabouts + compute exact approach angles!
 const rbWays = ways.filter((w) => w.tags.junction === 'roundabout');
 const rbClusters = [];
 for (const rw of rbWays) {
@@ -126,7 +120,6 @@ for (const cl of rbClusters) {
   const outerRadius = Math.max(4.0, Math.min(5.6, round1(rawR + 0.6)));
   const islandRadius = Math.max(1.8, round1(outerRadius * 0.45));
 
-  // Find connected roads and compute deduplicated exit angles!
   const connNames = new Set();
   const rawAngles = [];
   for (const w of ways) {
@@ -139,14 +132,12 @@ for (const cl of rbClusters) {
       const neighborId = i === 0 ? w.nds[1] : i === w.nds.length - 1 ? w.nds[i - 1] : w.nds[i + 1];
       const p1 = nodes.get(neighborId);
       if (p0 && p1) {
-        const [x0, y0] = toTile(p0[0], p0[1]);
+        const [, ] = toTile(p0[0], p0[1]);
         const [x1, y1] = toTile(p1[0], p1[1]);
-        const ang = Math.atan2(y1 - cl.cy, x1 - cl.cx);
-        rawAngles.push(ang);
+        rawAngles.push(Math.atan2(y1 - cl.cy, x1 - cl.cx));
       }
     }
   }
-  // Merge angles within 0.42 rad (~24 deg) so dual carriageways produce one clean approach flare
   rawAngles.sort((a, b) => a - b);
   const exitAngles = [];
   for (const a of rawAngles) {
@@ -199,18 +190,14 @@ for (const w of ways) {
   ]);
   const simp = simplify(clipped, 0.4);
   if (simp.length < 3) continue;
-  // Filter tiny slivers
   const xs = simp.map((p) => p[0]);
   const ys = simp.map((p) => p[1]);
-  const spanW = Math.max(...xs) - Math.min(...xs);
-  const spanH = Math.max(...ys) - Math.min(...ys);
-  if (spanW < 4 || spanH < 4) continue;
+  if (Math.max(...xs) - Math.min(...xs) < 4 || Math.max(...ys) - Math.min(...ys) < 4) continue;
   const name = w.tags.name || '';
   const kind = w.tags.leisure === 'pitch' || name === 'The Close' ? 'pitch' : 'park';
   parks.push({ name, kind, points: simp });
 }
 
-// Helper: point in polygon (for keeping park footpaths inside Caldecott Park & St Andrew's Gardens)
 function pointInPoly(x, y, poly) {
   let inside = false;
   for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
@@ -221,10 +208,9 @@ function pointInPoly(x, y, poly) {
   }
   return inside;
 }
-
 const majorParks = parks.filter((p) => /Caldecott|Andrew/i.test(p.name));
 
-// 3. Extract real OSM road polylines!
+// 3. Extract & MERGE consecutive OSM road ways into continuous smooth polylines!
 const ALLOWED_HW = new Set([
   'trunk', 'trunk_link',
   'primary', 'primary_link',
@@ -235,71 +221,139 @@ const ALLOWED_HW = new Set([
   'service', 'footway', 'path'
 ]);
 
-const roads = [];
+const rawSegs = [];
 for (const w of ways) {
   const hw = w.tags.highway;
   if (!hw || !ALLOWED_HW.has(hw)) continue;
   if (w.tags.junction === 'roundabout') continue;
   if (w.tags.area === 'yes') continue;
   if (w.tags.access === 'private') continue;
+  if (w.nds.length < 2) continue;
+
+  const name = (w.tags.name || '').replace(/&amp;/g, '&');
+  // Skip redundant Market Place cobble sub-lines (Market Place is already a full warm cobble plaza!)
+  if (hw === 'pedestrian' && name === 'Market Place') continue;
 
   const rawPts = w.nds.map((id) => nodes.get(id)).filter(Boolean).map(([la, lo]) => toTile(la, lo));
   if (rawPts.length < 2) continue;
 
-  // Keep footways/paths ONLY if inside Caldecott Park or St Andrew's Gardens, or named alleys (Drury Lane, Church Walk, Market Place)
   if (hw === 'footway' || hw === 'path') {
     const mid = rawPts[Math.floor(rawPts.length / 2)];
     const inPark = majorParks.some((pk) => pointInPoly(mid[0], mid[1], pk.points));
-    const isNamedWalk = Boolean(w.tags.name && /Walk|Lane|Market|Alley|Passage|Court|Square/i.test(w.tags.name));
+    const isNamedWalk = Boolean(name && /Walk|Lane|Alley|Passage|Court|Square/i.test(name));
     if (!inPark && !isNamedWalk) continue;
   }
-  if (hw === 'service') {
-    if (!w.tags.name) continue;
-  }
+  if (hw === 'service' && !name) continue;
 
   let kind = 'residential';
   let widthTiles = 1.45;
   if (hw === 'trunk' || hw === 'trunk_link') {
     kind = 'trunk';
-    widthTiles = 2.35;
+    widthTiles = 2.25;
   } else if (hw === 'primary' || hw === 'primary_link') {
     kind = 'primary';
-    widthTiles = 2.25;
+    widthTiles = 2.15;
   } else if (hw === 'secondary' || hw === 'secondary_link') {
     kind = 'secondary';
-    widthTiles = 2.0;
+    widthTiles = 1.95;
   } else if (hw === 'tertiary' || hw === 'tertiary_link') {
     kind = 'tertiary';
-    widthTiles = 1.75;
+    widthTiles = 1.7;
   } else if (hw === 'pedestrian' || hw === 'living_street') {
     kind = 'pedestrian';
-    widthTiles = 1.95;
+    widthTiles = 1.85;
   } else if (hw === 'footway' || hw === 'path') {
     kind = 'park_path';
-    widthTiles = 1.1;
+    widthTiles = 1.05;
   } else if (hw === 'service') {
     kind = 'pedestrian';
-    widthTiles = 1.4;
+    widthTiles = 1.35;
   }
 
+  const oneway = w.tags.oneway === 'yes' || hw.endsWith('_link');
+  rawSegs.push({ name, kind, widthTiles, oneway, nds: [...w.nds] });
+}
+
+// Merge adjacent segments that share an exact endpoint OSM node ID & same (kind, oneway)!
+// Eliminates mid-road joins, yellow-line gaps, and width steps!
+const mergedSegs = [];
+const used = new Uint8Array(rawSegs.length);
+for (let i = 0; i < rawSegs.length; i++) {
+  if (used[i]) continue;
+  used[i] = 1;
+  const cur = {
+    name: rawSegs[i].name,
+    kind: rawSegs[i].kind,
+    widthTiles: rawSegs[i].widthTiles,
+    oneway: rawSegs[i].oneway,
+    nds: [...rawSegs[i].nds]
+  };
+  let grew = true;
+  while (grew) {
+    grew = false;
+    const head = cur.nds[0];
+    const tail = cur.nds[cur.nds.length - 1];
+    for (let j = 0; j < rawSegs.length; j++) {
+      if (used[j]) continue;
+      const cand = rawSegs[j];
+      if (cand.kind !== cur.kind || cand.oneway !== cur.oneway) continue;
+      // Keep warm/grey pedestrian names distinct
+      if (cur.kind === 'pedestrian' && cand.name !== cur.name) continue;
+      const cHead = cand.nds[0];
+      const cTail = cand.nds[cand.nds.length - 1];
+      if (tail === cHead) {
+        cur.nds.push(...cand.nds.slice(1));
+        if (!cur.name && cand.name) cur.name = cand.name;
+        used[j] = 1;
+        grew = true;
+        break;
+      } else if (tail === cTail && !cur.oneway) {
+        cur.nds.push(...cand.nds.slice(0, -1).reverse());
+        if (!cur.name && cand.name) cur.name = cand.name;
+        used[j] = 1;
+        grew = true;
+        break;
+      } else if (head === cTail) {
+        cur.nds.unshift(...cand.nds.slice(0, -1));
+        if (!cur.name && cand.name) cur.name = cand.name;
+        used[j] = 1;
+        grew = true;
+        break;
+      } else if (head === cHead && !cur.oneway) {
+        cur.nds.unshift(...cand.nds.slice(1).reverse());
+        if (!cur.name && cand.name) cur.name = cand.name;
+        used[j] = 1;
+        grew = true;
+        break;
+      }
+    }
+  }
+  mergedSegs.push(cur);
+}
+
+const roads = [];
+for (const seg of mergedSegs) {
+  const rawPts = seg.nds.map((id) => nodes.get(id)).filter(Boolean).map(([la, lo]) => toTile(la, lo));
+  if (rawPts.length < 2) continue;
   const clippedSegs = clipPolyline(rawPts, 3, 3, W - 4, H - 4);
-  for (const seg of clippedSegs) {
-    const simp = simplify(seg, 0.25).map(([x, y]) => [round1(x), round1(y)]);
+  for (const cseg of clippedSegs) {
+    const simp = simplify(cseg, 0.25).map(([x, y]) => [round1(x), round1(y)]);
     if (simp.length < 2) continue;
-    // Skip zero-length degenerates
     let len = 0;
     for (let i = 1; i < simp.length; i++) len += Math.hypot(simp[i][0] - simp[i - 1][0], simp[i][1] - simp[i - 1][1]);
     if (len < 0.8) continue;
-    roads.push({
-      name: (w.tags.name || '').replace(/&amp;/g, '&'),
-      kind,
-      widthTiles,
+    const entry = {
+      name: seg.name,
+      kind: seg.kind,
+      widthTiles: seg.widthTiles,
       points: simp
-    });
+    };
+    if (seg.oneway) entry.oneway = true;
+    roads.push(entry);
   }
 }
 
-// 4. Extract real OSM building footprints (for both Town Map realism AND residential house placement!)
+// 4. Extract real OSM building boxes
 const buildingsRaw = [];
 for (const w of ways) {
   if (!w.tags.building) continue;
@@ -337,10 +391,7 @@ export const OSM_BUILDING_BOXES: [number, number, number, number][] = ${JSON.str
 
 fs.writeFileSync(OUT_PATH, out, 'utf8');
 console.log(
-  `Compiled OSM Rugby data -> ${OUT_PATH}\n` +
-    `  roundabouts: ${roundabouts.length}\n` +
-    `  parks: ${parks.length}\n` +
-    `  roads: ${roads.length}\n` +
-    `  buildingBoxes: ${buildingsRaw.length}\n` +
-    `  fileSize: ${(fs.statSync(OUT_PATH).size / 1024).toFixed(1)} KB`
+  `Compiled merged OSM Rugby data -> ${OUT_PATH}\n` +
+    `  rawSegs: ${rawSegs.length} -> mergedRoads: ${roads.length}\n` +
+    `  roundabouts: ${roundabouts.length}, parks: ${parks.length}, buildingBoxes: ${buildingsRaw.length}`
 );

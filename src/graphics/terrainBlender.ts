@@ -804,23 +804,25 @@ let asphaltPatternCache: CanvasPattern | null = null;
 let grassPatternCache: CanvasPattern | null = null;
 let cobbleWarmPatternCache: CanvasPattern | null = null;
 let cobbleGreyPatternCache: CanvasPattern | null = null;
+let pavementPatternCache: CanvasPattern | null = null;
 
 function ensurePatterns(ctx: CanvasRenderingContext2D, sprites: SpriteLibrary) {
   const aImg = sprites.get('tile_asphalt');
   const gImg = sprites.get('tile_grass');
   const cwImg = sprites.get('tile_cobble_warm');
   const cgImg = sprites.get('tile_cobble_grey');
+  const pvImg = sprites.get('tile_pavement');
   if (aImg && !asphaltPatternCache) asphaltPatternCache = ctx.createPattern(aImg, 'repeat');
   if (gImg && !grassPatternCache) grassPatternCache = ctx.createPattern(gImg, 'repeat');
   if (cwImg && !cobbleWarmPatternCache) cobbleWarmPatternCache = ctx.createPattern(cwImg, 'repeat');
   if (cgImg && !cobbleGreyPatternCache) cobbleGreyPatternCache = ctx.createPattern(cgImg, 'repeat');
+  if (pvImg && !pavementPatternCache) pavementPatternCache = ctx.createPattern(pvImg, 'repeat');
 }
 
 // =========================================================
-// SMOOTH CURVED OPENSTREETMAP BRITISH ROAD NETWORK RENDERER!
-// Multi-pass layered stroking so curved & diagonal streets merge seamlessly
-// with raised Yorkstone kerbs, Nano Banana tarmac/cobble textures,
-// UK double-yellow lines & white dashed centerlines!
+// SMOOTH CURVED OPENSTREETMAP BRITISH ROAD & SIDEWALK RENDERER!
+// Quadratic Bezier smoothing + continuous Yorkstone sidewalks +
+// clean pedestrian/motor layering with zero kerb overlaps or yellow-line breaks!
 // =========================================================
 export function drawSmoothVectorRoads(
   ctx: CanvasRenderingContext2D,
@@ -836,11 +838,10 @@ export function drawSmoothVectorRoads(
 
   ensurePatterns(ctx, sprites);
 
-  // Viewport culling in world-tile space
-  const minTx = camX / TILE_SIZE - 5;
-  const maxTx = (camX + viewW) / TILE_SIZE + 5;
-  const minTy = camY / TILE_SIZE - 5;
-  const maxTy = (camY + viewH) / TILE_SIZE + 5;
+  const minTx = camX / TILE_SIZE - 6;
+  const maxTx = (camX + viewW) / TILE_SIZE + 6;
+  const minTy = camY / TILE_SIZE - 6;
+  const maxTy = (camY + viewH) / TILE_SIZE + 6;
 
   const visible: VectorRoad[] = [];
   for (const r of roads) {
@@ -862,12 +863,27 @@ export function drawSmoothVectorRoads(
   const isWarmPed = (r: VectorRoad) =>
     r.kind === 'pedestrian' && /Market|High|Sheep|Regent|St Andrew/i.test(r.name);
 
+  // Smooth quadratic Bezier midpoint curve so OSM road bends sweep organically without sharp kinks!
   const tracePath = (pts: [number, number][]) => {
     ctx.beginPath();
-    ctx.moveTo(pts[0][0] * TILE_SIZE, pts[0][1] * TILE_SIZE);
-    for (let i = 1; i < pts.length; i++) {
-      ctx.lineTo(pts[i][0] * TILE_SIZE, pts[i][1] * TILE_SIZE);
+    const x0 = pts[0][0] * TILE_SIZE;
+    const y0 = pts[0][1] * TILE_SIZE;
+    ctx.moveTo(x0, y0);
+    if (pts.length === 2) {
+      ctx.lineTo(pts[1][0] * TILE_SIZE, pts[1][1] * TILE_SIZE);
+      return;
     }
+    for (let i = 1; i < pts.length - 1; i++) {
+      const xc = pts[i][0] * TILE_SIZE;
+      const yc = pts[i][1] * TILE_SIZE;
+      const xn = pts[i + 1][0] * TILE_SIZE;
+      const yn = pts[i + 1][1] * TILE_SIZE;
+      const mx = (xc + xn) * 0.5;
+      const my = (yc + yn) * 0.5;
+      ctx.quadraticCurveTo(xc, yc, mx, my);
+    }
+    const last = pts[pts.length - 1];
+    ctx.lineTo(last[0] * TILE_SIZE, last[1] * TILE_SIZE);
   };
 
   ctx.save();
@@ -875,27 +891,72 @@ export function drawSmoothVectorRoads(
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
 
-  // PASS 1: Outer chamfered Yorkstone kerb bevel along all roads & pedestrian streets!
-  // (Skip kerb casing on Market Place internal cobble paths so the open cobbled plaza stays seamless!)
+  // PASS 0: Continuous Curved Yorkstone Sidewalks smoothly flanking EVERY motor road!
+  // Eliminates harsh jagged pavement-vs-grass steps behind curved streets!
   for (const r of visible) {
-    if (r.kind === 'pedestrian' && r.name === 'Market Place') continue;
-    const wPx = r.widthTiles * TILE_SIZE;
+    if (!isMotor(r.kind)) continue;
+    const sw = r.widthTiles * TILE_SIZE + (isArterial(r.kind) ? 38 : 28);
     tracePath(r.points);
-    if (r.kind === 'park_path') {
-      ctx.strokeStyle = 'rgba(74, 58, 38, 0.28)';
-      ctx.lineWidth = wPx + 5;
-      ctx.stroke();
-    } else {
-      ctx.strokeStyle = '#9a9386';
-      ctx.lineWidth = wPx + 14;
-      ctx.stroke();
-      ctx.strokeStyle = '#ddd7cb';
-      ctx.lineWidth = wPx + 10;
-      ctx.stroke();
-    }
+    ctx.strokeStyle = 'rgba(130, 122, 108, 0.42)';
+    ctx.lineWidth = sw + 3;
+    ctx.stroke();
+    ctx.strokeStyle = pavementPatternCache || '#d8d2c5';
+    ctx.lineWidth = sw;
+    ctx.stroke();
   }
 
-  // PASS 2: Recessed gutter shadow on motor roads
+  // PASS 1A: Park footpaths (soft warm natural edge — no chunky motor kerb!)
+  for (const r of visible) {
+    if (r.kind !== 'park_path') continue;
+    const wPx = r.widthTiles * TILE_SIZE;
+    tracePath(r.points);
+    ctx.strokeStyle = 'rgba(74, 58, 38, 0.28)';
+    ctx.lineWidth = wPx + 4;
+    ctx.stroke();
+    ctx.strokeStyle = cobbleWarmPatternCache || '#d8c59e';
+    ctx.lineWidth = wPx;
+    ctx.stroke();
+  }
+
+  // PASS 1B: Pedestrian cobblestone streets (grey cobble lanes first, then warm cobbles — soft 2px stone trim, ZERO bulky white motor kerbs!)
+  for (const r of visible) {
+    if (r.kind !== 'pedestrian' || isWarmPed(r)) continue;
+    const wPx = r.widthTiles * TILE_SIZE;
+    tracePath(r.points);
+    ctx.strokeStyle = 'rgba(110, 104, 94, 0.52)';
+    ctx.lineWidth = wPx + 5;
+    ctx.stroke();
+    ctx.strokeStyle = '#d4cdc0';
+    ctx.lineWidth = wPx + 2.5;
+    ctx.stroke();
+    ctx.strokeStyle = cobbleGreyPatternCache || '#9ca3af';
+    ctx.lineWidth = wPx;
+    ctx.stroke();
+  }
+  for (const r of visible) {
+    if (r.kind !== 'pedestrian' || !isWarmPed(r)) continue;
+    const wPx = r.widthTiles * TILE_SIZE;
+    tracePath(r.points);
+    ctx.strokeStyle = 'rgba(135, 118, 92, 0.45)';
+    ctx.lineWidth = wPx + 4;
+    ctx.stroke();
+    ctx.strokeStyle = cobbleWarmPatternCache || '#d6c2a0';
+    ctx.lineWidth = wPx;
+    ctx.stroke();
+  }
+
+  // PASS 2: Raised chamfered Yorkstone kerbs & recessed gutter shadows ONLY on motor roads!
+  for (const r of visible) {
+    if (!isMotor(r.kind)) continue;
+    const wPx = r.widthTiles * TILE_SIZE;
+    tracePath(r.points);
+    ctx.strokeStyle = '#9a9386';
+    ctx.lineWidth = wPx + 11;
+    ctx.stroke();
+    ctx.strokeStyle = '#e0dad0';
+    ctx.lineWidth = wPx + 7.5;
+    ctx.stroke();
+  }
   for (const r of visible) {
     if (!isMotor(r.kind)) continue;
     const wPx = r.widthTiles * TILE_SIZE;
@@ -905,25 +966,7 @@ export function drawSmoothVectorRoads(
     ctx.stroke();
   }
 
-  // PASS 3A: Park footpaths & Pedestrian Warwickshire cobblestone streets
-  for (const r of visible) {
-    if (isMotor(r.kind)) continue;
-    const wPx = r.widthTiles * TILE_SIZE;
-    tracePath(r.points);
-    if (r.kind === 'park_path') {
-      ctx.strokeStyle = cobbleWarmPatternCache || '#d8c59e';
-      ctx.lineWidth = wPx;
-      ctx.stroke();
-    } else {
-      ctx.strokeStyle = isWarmPed(r)
-        ? (cobbleWarmPatternCache || '#d6c2a0')
-        : (cobbleGreyPatternCache || '#9ca3af');
-      ctx.lineWidth = wPx;
-      ctx.stroke();
-    }
-  }
-
-  // PASS 3B: Weathered British Tarmac Carriageways (drawn over minor seams so main roads merge cleanly!)
+  // PASS 3: Seamless World-Locked Weathered British Tarmac Carriageways!
   for (const r of visible) {
     if (!isMotor(r.kind)) continue;
     const wPx = r.widthTiles * TILE_SIZE;
@@ -933,8 +976,9 @@ export function drawSmoothVectorRoads(
     ctx.stroke();
   }
 
-  // PASS 4A: UK Double-Yellow Kerb Lines — ALL arterials first with butt caps (ZERO rounded U-turn loops!)
+  // PASS 4A: UK Double-Yellow Kerb Lines — ALL arterials first with round joins & butt endpoints!
   ctx.lineCap = 'butt';
+  ctx.lineJoin = 'round';
   for (const r of visible) {
     if (!isArterial(r.kind)) continue;
     const wPx = r.widthTiles * TILE_SIZE;
@@ -943,21 +987,23 @@ export function drawSmoothVectorRoads(
     ctx.lineWidth = wPx - 5;
     ctx.stroke();
   }
-  // PASS 4B: Inner Weathered Tarmac over ALL motor roads so junctions & segment joins stay 100% clean!
+
+  // PASS 4B: Inner Weathered Tarmac over ALL motor roads so every junction & bend stays 100% seamless!
   ctx.lineCap = 'round';
   for (const r of visible) {
     if (!isMotor(r.kind)) continue;
     const wPx = r.widthTiles * TILE_SIZE;
     tracePath(r.points);
     ctx.strokeStyle = asphaltPatternCache || '#3d434f';
-    ctx.lineWidth = Math.max(8, wPx - 10);
+    ctx.lineWidth = Math.max(8, wPx - 9.5);
     ctx.stroke();
   }
 
-  // PASS 5: Crisp White Dashed UK Centerlines curving smoothly along motor roads!
+  // PASS 5: Crisp White Dashed UK Centerlines ONLY on two-way arterial & tertiary roads (never crossing one-way slip lanes!)
   ctx.setLineDash([15, 13]);
   ctx.lineCap = 'butt';
   for (const r of visible) {
+    if (r.oneway) continue;
     if (r.kind !== 'trunk' && r.kind !== 'primary' && r.kind !== 'secondary' && r.kind !== 'tertiary') continue;
     tracePath(r.points);
     ctx.strokeStyle = 'rgba(248, 250, 252, 0.74)';
