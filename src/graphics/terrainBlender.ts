@@ -843,8 +843,8 @@ export function drawBritishRoundabout(
   ctx.fillRect(cx + camX - outerR - 4, cy + camY - outerR - 4, outerR * 2 + 8, outerR * 2 + 8);
   ctx.restore();
 
-  // Carve smooth tarmac approach flares so connecting roads blend into the circle with zero kerb blockers!
-  const flareW = TILE_SIZE * 4.7;
+  // Carve smooth tarmac approach flares matching realistic 3-tile British roads with zero kerb blockers!
+  const flareW = TILE_SIZE * 2.66;
   ctx.save();
   ctx.beginPath();
   for (const dir of rb.exits) {
@@ -917,13 +917,13 @@ export function drawBritishRoundabout(
     ctx.lineTo(outerR + 7, flareW * 0.42);
     ctx.stroke();
     ctx.setLineDash([]);
-    // Inverted Give-Way Triangle on approach lane (left-hand UK side)
+    // Inverted Give-Way Triangle on approach lane (left-hand UK side of 3-tile British carriageway)
     ctx.strokeStyle = 'rgba(248, 250, 252, 0.72)';
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(outerR + 14, -22);
-    ctx.lineTo(outerR + 26, -28);
-    ctx.lineTo(outerR + 26, -16);
+    ctx.moveTo(outerR + 13, -18);
+    ctx.lineTo(outerR + 24, -23);
+    ctx.lineTo(outerR + 24, -13);
     ctx.closePath();
     ctx.stroke();
     ctx.restore();

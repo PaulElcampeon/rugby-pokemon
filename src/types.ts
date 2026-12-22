@@ -214,7 +214,10 @@ export interface BuildingSpritePlacement {
     | 'shop_pub_tudor'
     | 'shop_cafe_bistro'
     | 'shop_boutique'
-    | 'shop_theatre';
+    | 'shop_theatre'
+    | 'house_victorian_terrace'
+    | 'house_georgian_townhouse'
+    | 'house_edwardian_cottage';
   x: number; // tile x
   y: number; // tile y
   w: number; // footprint tile width
@@ -224,6 +227,7 @@ export interface BuildingSpritePlacement {
   signBg: string;
   signFg: string;
   extraHeadroomPx?: number;
+  hideSign?: boolean;
 }
 
 export interface RoundaboutDef {

@@ -11,6 +11,9 @@ export type SpriteKey =
   | 'shop_cafe_bistro'
   | 'shop_boutique'
   | 'shop_theatre'
+  | 'house_victorian_terrace'
+  | 'house_georgian_townhouse'
+  | 'house_edwardian_cottage'
   | 'tree_oak'
   | 'webb_ellis_statue'
   | 'market_stall'
@@ -33,6 +36,9 @@ const SPRITE_PATHS: Record<SpriteKey, string> = {
   shop_cafe_bistro: './assets/sprites/shop_cafe_bistro.png',
   shop_boutique: './assets/sprites/shop_boutique.png',
   shop_theatre: './assets/sprites/shop_theatre.png',
+  house_victorian_terrace: './assets/sprites/house_victorian_terrace.png',
+  house_georgian_townhouse: './assets/sprites/house_georgian_townhouse.png',
+  house_edwardian_cottage: './assets/sprites/house_edwardian_cottage.png',
   tree_oak: './assets/sprites/tree_oak.png',
   webb_ellis_statue: './assets/sprites/webb_ellis_statue.png',
   market_stall: './assets/sprites/market_stall.png',

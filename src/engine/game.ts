@@ -27,7 +27,7 @@ import {
 // Hi-Bit GBA / Nintendo DS HeartGold resolution: 768x512 (24x16 tiles of 32x32px!)
 export const VIEW_W = 768;
 export const VIEW_H = 512;
-const SAVE_KEY = 'pokemon_rugby_town_v2';
+const SAVE_KEY = 'pokemon_rugby_town_v3';
 
 interface RuntimeNpc extends NpcDef {
   homeX: number;
@@ -148,13 +148,16 @@ const WEATHER_LABELS: Record<WeatherMode, string> = {
   drizzle: 'DRIZZLE'
 };
 
-// Chimney smoke anchor coordinates on traditional Rugby pub roofs (tile coords)
+// Chimney smoke anchor coordinates on Rugby pubs & Victorian terraces (tile coords)
 const PUB_CHIMNEYS: [number, number][] = [
-  [76, 57],  // The Crown
-  [49, 72],  // The Bull
-  [94, 88],  // Merchants Inn
-  [113, 50], // Rupert Brooke
-  [92, 35]   // The Courthouse
+  [95, 72],  // The Crown
+  [64, 88],  // The Bull
+  [116, 108], // Merchants Inn
+  [133, 64], // Rupert Brooke
+  [110, 44], // The Courthouse
+  [193, 13], // Railway Terrace Victorian Villa
+  [65, 96],  // Sheep St Georgian Townhouse
+  [137, 75]  // Regent St Victorian Terrace
 ];
 
 export class RugbyGameEngine {
@@ -169,12 +172,12 @@ export class RugbyGameEngine {
   private currentMapId = 'overworld';
 
   // Player state (Market Place facing 1887 Jubilee Clock Tower!)
-  private playerX = 87;
-  private playerY = 74;
-  private fromX = 87;
-  private fromY = 74;
-  private playerPx = 87 * TILE_SIZE;
-  private playerPy = 74 * TILE_SIZE;
+  private playerX = 105;
+  private playerY = 89;
+  private fromX = 105;
+  private fromY = 89;
+  private playerPx = 105 * TILE_SIZE;
+  private playerPy = 89 * TILE_SIZE;
   private playerDir: Direction = 'up';
   private isMoving = false;
   private moveProgress = 0;
@@ -622,10 +625,10 @@ export class RugbyGameEngine {
 
   private startNewGame() {
     this.currentMapId = 'overworld';
-    this.playerX = 87;
-    this.playerY = 74;
-    this.fromX = 87;
-    this.fromY = 74;
+    this.playerX = 105;
+    this.playerY = 89;
+    this.fromX = 105;
+    this.fromY = 89;
     this.playerPx = this.playerX * TILE_SIZE;
     this.playerPy = this.playerY * TILE_SIZE;
     this.playerDir = 'up';
@@ -1507,8 +1510,8 @@ export class RugbyGameEngine {
 
     // Animated swimming mallard ducks on Caldecott Park pond!
     if (m.isOutdoor) {
-      const pondCx = 61 * TILE_SIZE - camX;
-      const pondCy = 12 * TILE_SIZE - camY;
+      const pondCx = 78 * TILE_SIZE - camX;
+      const pondCy = 15 * TILE_SIZE - camY;
       if (pondCx > -180 && pondCx < VIEW_W + 180 && pondCy > -120 && pondCy < VIEW_H + 120) {
         for (const [phase, radX, radY] of [[0, 64, 24], [2.8, 42, 18]]) {
           const ang = this.animClock * 0.45 + phase;
@@ -1954,8 +1957,8 @@ export class RugbyGameEngine {
     const prevPy = this.playerPy;
     const prevWeather = this.weather;
     this.weather = 'afternoon';
-    this.playerPx = 87 * TILE_SIZE + Math.sin(this.animClock * 0.35) * 90;
-    this.playerPy = 70 * TILE_SIZE;
+    this.playerPx = 105 * TILE_SIZE + Math.sin(this.animClock * 0.35) * 90;
+    this.playerPy = 85 * TILE_SIZE;
     this.renderWorld(ctx);
     this.playerPx = prevPx;
     this.playerPy = prevPy;
@@ -2161,47 +2164,55 @@ export class RugbyGameEngine {
     ctx.fillRect(mx, my, mw, mh);
     // Urban town centre core inside the Ring Road
     ctx.fillStyle = '#9eaab8';
-    ctx.fillRect(mx + 25 * sx, my + 31 * sy, 125 * sx, 85 * sy);
+    ctx.fillRect(mx + 32 * sx, my + 36 * sy, 152 * sx, 110 * sy);
     // Caldecott Park Pond & St Andrew's Churchyard green
     ctx.fillStyle = '#38bdf8';
-    ctx.fillRect(mx + 54 * sx, my + 8 * sy, 15 * sx, 9 * sy);
+    ctx.fillRect(mx + 70 * sx, my + 11 * sy, 17 * sx, 9 * sy);
     ctx.fillStyle = '#4ade80';
-    ctx.fillRect(mx + 109 * sx, my + 81 * sy, 36 * sx, 31 * sy);
-    // Outer Ring Road + Outbound Highway Spokes (Evreux Way, Corporation/Warwick St, Clifton Rd, Lawrence Sheriff/Whitehall Rd!)
+    ctx.fillRect(mx + 130 * sx, my + 98 * sy, 43 * sx, 37 * sy);
+    // Render tiny terracotta residential house roofs across the entire town map!
+    if (ow.buildings) {
+      for (const b of ow.buildings) {
+        if (!b.hideSign) continue;
+        ctx.fillStyle = b.spriteKey === 'house_georgian_townhouse' ? '#e7d7b8' : b.spriteKey === 'house_edwardian_cottage' ? '#c26d48' : '#a84f3c';
+        ctx.fillRect(Math.round(mx + b.x * sx), Math.round(my + b.y * sy), Math.max(2, Math.round(b.w * sx)), Math.max(2, Math.round(b.h * sy)));
+      }
+    }
+    // Outer 3-tile British Ring Road + Outbound Highway Spokes!
     ctx.fillStyle = '#475569';
-    ctx.fillRect(mx + 3 * sx, my + 26 * sy, 170 * sx, 5 * sy);   // Evreux Way / Oliver St / Clifton E
-    ctx.fillRect(mx + 20 * sx, my + 2 * sy, 5 * sx, 144 * sy);   // Newbold / Corporation / Warwick / Dunchurch
-    ctx.fillRect(mx + 150 * sx, my + 2 * sy, 5 * sx, 144 * sy);  // Railway Terr / Clifton Rd / Murray Rd
-    ctx.fillRect(mx + 3 * sx, my + 116 * sy, 170 * sx, 5 * sy);  // Lawford / Lawrence Sheriff / Whitehall / Hillmorton
-    ctx.fillRect(mx + 152 * sx, my + 74 * sy, 21 * sx, 5 * sy);  // East Moultrie Spur
+    ctx.fillRect(mx + 3 * sx, my + 33 * sy, (ow.width - 6) * sx, 3 * sy);    // Evreux Way / Oliver St / Clifton E
+    ctx.fillRect(mx + 29 * sx, my + 2 * sy, 3 * sx, (ow.height - 4) * sy);   // Newbold / Corporation / Warwick / Dunchurch
+    ctx.fillRect(mx + 185 * sx, my + 2 * sy, 3 * sx, (ow.height - 4) * sy);  // Railway Terr / Clifton Rd / Murray Rd
+    ctx.fillRect(mx + 3 * sx, my + 147 * sy, (ow.width - 6) * sx, 3 * sy);   // Lawford / Lawrence Sheriff / Whitehall / Hillmorton
+    ctx.fillRect(mx + 186 * sx, my + 93 * sy, 27 * sx, 3 * sy);              // Moultrie Rd Spur
     // Inner Tarmac Arteries (North St & Church St)
-    ctx.fillRect(mx + 85 * sx, my + 31 * sy, 5 * sx, 33 * sy);
-    ctx.fillRect(mx + 101 * sx, my + 74 * sy, 51 * sx, 5 * sy);
-    // Historic Cobbles & Independent Quarter Streets
+    ctx.fillRect(mx + 104 * sx, my + 36 * sy, 3 * sx, 42 * sy);
+    ctx.fillRect(mx + 118 * sx, my + 93 * sy, 68 * sx, 3 * sy);
+    // Realistic-proportion Historic Cobbles & Independent Quarter Streets!
     ctx.fillStyle = '#dec9a6';
-    ctx.fillRect(mx + 73 * sx, my + 63 * sy, 29 * sx, 15 * sy);  // Market Place
-    ctx.fillRect(mx + 80 * sx, my + 78 * sy, 5 * sx, 38 * sy);   // High St
-    ctx.fillRect(mx + 56 * sx, my + 66 * sy, 5 * sx, 50 * sy);   // Sheep St
-    ctx.fillRect(mx + 90 * sx, my + 56 * sy, 60 * sx, 4 * sy);   // Regent St
-    ctx.fillRect(mx + 90 * sx, my + 41 * sy, 38 * sx, 3 * sy);   // Bank St
-    ctx.fillRect(mx + 126 * sx, my + 31 * sy, 4 * sx, 25 * sy);  // Henry St
-    ctx.fillRect(mx + 25 * sx, my + 63 * sy, 48 * sx, 4 * sy);   // Chapel St
-    ctx.fillRect(mx + 101 * sx, my + 79 * sy, 4 * sx, 37 * sy);  // Little Church St
-    ctx.fillRect(mx + 25 * sx, my + 84 * sy, 31 * sx, 3 * sy);   // Little Elborow St
-    ctx.fillRect(mx + 25 * sx, my + 104 * sy, 31 * sx, 3 * sy);  // St Matthew's St
+    ctx.fillRect(mx + 92 * sx, my + 78 * sy, 27 * sx, 15 * sy);   // Market Place
+    ctx.fillRect(mx + 99 * sx, my + 92 * sy, 3 * sx, 55 * sy);    // High St
+    ctx.fillRect(mx + 71 * sx, my + 80 * sy, 3 * sx, 67 * sy);    // Sheep St
+    ctx.fillRect(mx + 107 * sx, my + 70 * sy, 78 * sx, 3 * sy);   // Regent St
+    ctx.fillRect(mx + 107 * sx, my + 50 * sy, 46 * sx, 2 * sy);   // Bank St
+    ctx.fillRect(mx + 152 * sx, my + 36 * sy, 2 * sx, 36 * sy);   // Henry St
+    ctx.fillRect(mx + 32 * sx, my + 78 * sy, 60 * sx, 3 * sy);    // Chapel St
+    ctx.fillRect(mx + 123 * sx, my + 96 * sy, 2 * sx, 51 * sy);   // Little Church St
+    ctx.fillRect(mx + 32 * sx, my + 102 * sy, 39 * sx, 2 * sy);   // Little Elborow St
+    ctx.fillRect(mx + 32 * sx, my + 125 * sy, 39 * sx, 2 * sy);   // St Matthew's St
     // Rugby Central Mall & The Close Pitch
     ctx.fillStyle = '#0284c7';
-    ctx.fillRect(mx + 46 * sx, my + 40 * sy, 26 * sx, 15 * sy);
+    ctx.fillRect(mx + 64 * sx, my + 54 * sy, 26 * sx, 15 * sy);
     ctx.fillStyle = '#22c55e';
-    ctx.fillRect(mx + 78 * sx, my + 124 * sy, 49 * sx, 17 * sy);
+    ctx.fillRect(mx + 96 * sx, my + 154 * sy, 53 * sx, 17 * sy);
 
     // Draw all 5 Real Circular Roundabouts on the Town Map!
     if (ow.roundabouts) {
       for (const rb of ow.roundabouts) {
         const rcx = mx + (rb.cx + 0.5) * sx;
         const rcy = my + (rb.cy + 0.5) * sy;
-        const rrOut = rb.outerRadius * ((sx + sy) * 0.5);
-        const rrIsl = rb.islandRadius * ((sx + sy) * 0.5);
+        const rrOut = Math.max(8, rb.outerRadius * ((sx + sy) * 0.5));
+        const rrIsl = Math.max(3.5, rb.islandRadius * ((sx + sy) * 0.5));
         ctx.fillStyle = '#334155';
         ctx.beginPath();
         ctx.arc(rcx, rcy, rrOut, 0, Math.PI * 2);
@@ -2211,7 +2222,7 @@ export class RugbyGameEngine {
         ctx.stroke();
         ctx.fillStyle = '#4ade80';
         ctx.beginPath();
-        ctx.arc(rcx, rcy, Math.max(3.5, rrIsl), 0, Math.PI * 2);
+        ctx.arc(rcx, rcy, rrIsl, 0, Math.PI * 2);
         ctx.fill();
       }
     }
@@ -2254,15 +2265,15 @@ export class RugbyGameEngine {
       ctx.fillStyle = '#f8fafc';
       ctx.fillText(txt, lx, ly);
     };
-    drawMapLabel('CALDECOTT PARK', mx + 150, my + 36);
-    drawMapLabel('EVREUX WAY', mx + 168, my + 78);
-    drawMapLabel('RUGBY CENTRAL', mx + 100, my + 122);
-    drawMapLabel('REGENT ST', mx + 236, my + 152);
+    drawMapLabel('CALDECOTT PARK', mx + 154, my + 38);
+    drawMapLabel('EVREUX WAY', mx + 168, my + 80);
+    drawMapLabel('RUGBY CENTRAL', mx + 114, my + 128);
+    drawMapLabel('REGENT ST', mx + 240, my + 156);
     drawMapLabel('MARKET', mx + 178, my + 186);
-    drawMapLabel('SHEEP', mx + 102, my + 272);
-    drawMapLabel('HIGH', mx + 174, my + 272);
-    drawMapLabel('CHURCH ST', mx + 266, my + 195);
-    drawMapLabel('THE CLOSE', mx + 208, my + 336);
+    drawMapLabel('SHEEP', mx + 110, my + 278);
+    drawMapLabel('HIGH', mx + 174, my + 278);
+    drawMapLabel('CHURCH ST', mx + 256, my + 197);
+    drawMapLabel('THE CLOSE', mx + 204, my + 338);
 
     // Right Directory Panel
     this.drawGbaBox(ctx, 460, 16, 292, 426, '#fdfcf7', '#1e3a8a');
@@ -2458,6 +2469,12 @@ export class RugbyGameEngine {
       } else if (b.spriteKey === 'art_gallery_museum') {
         drawW = bw;
         finalH = Math.min(bh + 70, Math.round(drawW / natAspect));
+      } else if (b.spriteKey === 'house_georgian_townhouse') {
+        drawW = bw + 2;
+        finalH = Math.min(bh + 64, Math.round(drawW / natAspect));
+      } else if (b.spriteKey === 'house_victorian_terrace' || b.spriteKey === 'house_edwardian_cottage') {
+        drawW = bw + 4;
+        finalH = Math.min(bh + 50, Math.round(drawW / natAspect));
       } else {
         drawW = bw + 6;
         finalH = Math.max(bh + 14, Math.min(bh + headroom + 16, Math.round(drawW / natAspect)));
@@ -2467,7 +2484,7 @@ export class RugbyGameEngine {
       ctx.drawImage(img, dx, dy, drawW, finalH);
 
       // Subtle warm glow on doorway threshold when dusk
-      if (isDusk) {
+      if (isDusk && !b.hideSign) {
         const doorPx = bx + (b.doorX - b.x) * TILE_SIZE + 16;
         const grad = ctx.createRadialGradient(doorPx, by + bh - 4, 2, doorPx, by + bh - 4, 24);
         grad.addColorStop(0, 'rgba(254, 240, 138, 0.45)');
@@ -2479,6 +2496,9 @@ export class RugbyGameEngine {
       ctx.fillStyle = b.signBg;
       ctx.fillRect(bx, by, bw, bh);
     }
+
+    // Residential Warwickshire houses keep their authentic brick/stucco fronts unobstructed!
+    if (b.hideSign) return;
 
     // Crisp gilded miniature Rugby shop signboard pill neatly above the front door / awning!
     const signW = Math.min(bw - 6, Math.max(88, b.name.length * 7.6 + 18));
