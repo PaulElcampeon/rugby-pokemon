@@ -1012,21 +1012,160 @@ export function drawSmoothVectorRoads(ctx, map, sprites, camX, camY, viewW, view
         ctx.lineWidth = Math.max(8, wPx - 9.5);
         ctx.stroke();
     }
-    // PASS 5: Crisp White Dashed UK Centerlines ONLY on two-way arterial & tertiary roads (never crossing one-way slip lanes!)
-    ctx.setLineDash([15, 13]);
+    // PASS 5: Crisp White Dashed UK Centerlines ONLY on two-way arterial & tertiary roads!
+    // Trim start/end by 18px so centerlines NEVER crash into intersections or roundabout edges!
+    ctx.setLineDash([14, 13]);
     ctx.lineCap = 'butt';
+    const trimEndpoints = (pts, trimPx) => {
+        const pxPts = pts.map(([x, y]) => [x * TILE_SIZE, y * TILE_SIZE]);
+        // Trim start
+        let rem = trimPx;
+        while (pxPts.length >= 2 && rem > 0) {
+            const dx = pxPts[1][0] - pxPts[0][0];
+            const dy = pxPts[1][1] - pxPts[0][1];
+            const d = Math.hypot(dx, dy);
+            if (d <= rem) {
+                rem -= d;
+                pxPts.shift();
+            }
+            else {
+                pxPts[0] = [pxPts[0][0] + (dx / d) * rem, pxPts[0][1] + (dy / d) * rem];
+                rem = 0;
+            }
+        }
+        // Trim end
+        rem = trimPx;
+        while (pxPts.length >= 2 && rem > 0) {
+            const n = pxPts.length;
+            const dx = pxPts[n - 2][0] - pxPts[n - 1][0];
+            const dy = pxPts[n - 2][1] - pxPts[n - 1][1];
+            const d = Math.hypot(dx, dy);
+            if (d <= rem) {
+                rem -= d;
+                pxPts.pop();
+            }
+            else {
+                pxPts[n - 1] = [pxPts[n - 1][0] + (dx / d) * rem, pxPts[n - 1][1] + (dy / d) * rem];
+                rem = 0;
+            }
+        }
+        return pxPts.length >= 2 ? pxPts : null;
+    };
     for (const r of visible) {
         if (r.oneway)
             continue;
         if (r.kind !== 'trunk' && r.kind !== 'primary' && r.kind !== 'secondary' && r.kind !== 'tertiary')
             continue;
-        tracePath(r.points);
+        const trimmed = trimEndpoints(r.points, 18);
+        if (!trimmed)
+            continue;
+        ctx.beginPath();
+        ctx.moveTo(trimmed[0][0], trimmed[0][1]);
+        if (trimmed.length === 2) {
+            ctx.lineTo(trimmed[1][0], trimmed[1][1]);
+        }
+        else {
+            for (let i = 1; i < trimmed.length - 1; i++) {
+                const mx = (trimmed[i][0] + trimmed[i + 1][0]) * 0.5;
+                const my = (trimmed[i][1] + trimmed[i + 1][1]) * 0.5;
+                ctx.quadraticCurveTo(trimmed[i][0], trimmed[i][1], mx, my);
+            }
+            ctx.lineTo(trimmed[trimmed.length - 1][0], trimmed[trimmed.length - 1][1]);
+        }
         ctx.strokeStyle = 'rgba(248, 250, 252, 0.74)';
         ctx.lineWidth = 2.2;
         ctx.stroke();
     }
     ctx.setLineDash([]);
+    // PASS 6: Subtle UK Give-Way Yield Bars where residential side streets meet major arterials!
+    ctx.strokeStyle = 'rgba(248, 250, 252, 0.65)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([5, 4]);
+    for (const r of visible) {
+        if (r.kind !== 'residential' || r.points.length < 2)
+            continue;
+        const drawEndBar = (pA, pB) => {
+            const xA = pA[0] * TILE_SIZE, yA = pA[1] * TILE_SIZE;
+            const xB = pB[0] * TILE_SIZE, yB = pB[1] * TILE_SIZE;
+            const ang = Math.atan2(yB - yA, xB - xA);
+            const len = Math.hypot(xB - xA, yB - yA);
+            if (len < 36)
+                return;
+            const bx = xA + Math.cos(ang) * 28;
+            const by = yA + Math.sin(ang) * 28;
+            const halfW = r.widthTiles * TILE_SIZE * 0.42;
+            ctx.save();
+            ctx.translate(bx, by);
+            ctx.rotate(ang);
+            ctx.beginPath();
+            ctx.moveTo(0, -halfW);
+            ctx.lineTo(0, halfW);
+            ctx.stroke();
+            ctx.restore();
+        };
+        drawEndBar(r.points[0], r.points[1]);
+        drawEndBar(r.points[r.points.length - 1], r.points[r.points.length - 2]);
+    }
+    ctx.setLineDash([]);
     ctx.restore();
+}
+// =========================================================
+// ANGLE-ALIGNED BRITISH ZEBRA CROSSINGS + BELISHA BEACONS!
+// (Verified against Google Maps Satellite view of Rugby Town Centre!)
+// =========================================================
+export function drawCurvedCrosswalks(ctx, crosswalks, camX, camY, viewW, viewH, animClock) {
+    const pulse = 0.55 + 0.45 * Math.sin(animClock * 5.2);
+    for (const cw of crosswalks) {
+        const sx = cw.x * TILE_SIZE - camX;
+        const sy = cw.y * TILE_SIZE - camY;
+        if (sx < -120 || sx > viewW + 120 || sy < -120 || sy > viewH + 120)
+            continue;
+        const halfW = cw.widthTiles * TILE_SIZE * 0.46;
+        ctx.save();
+        ctx.translate(sx, sy);
+        ctx.rotate(cw.angle);
+        // Subtle dark asphalt backing pad under stripes so centerline dashes never show through stripes!
+        ctx.fillStyle = '#3c424e';
+        ctx.fillRect(-15, -halfW, 30, halfW * 2);
+        // Crisp British white Zebra Crossing stripes!
+        ctx.fillStyle = 'rgba(248, 250, 252, 0.90)';
+        for (let y = -halfW + 4; y <= halfW - 9; y += 11) {
+            ctx.fillRect(-13, y, 26, 6);
+        }
+        // Authentic UK white stud dots flanking the zebra crossing!
+        ctx.fillStyle = 'rgba(226, 232, 240, 0.75)';
+        for (let y = -halfW + 5; y <= halfW - 5; y += 10) {
+            ctx.fillRect(-19, y, 2.5, 2.5);
+            ctx.fillRect(16.5, y, 2.5, 2.5);
+        }
+        // Flashing Amber British Belisha Beacons cleanly on BOTH sidewalks!
+        for (const side of [-1, 1]) {
+            const by = side * (halfW + 14);
+            // Black/white striped post base shadow
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.35)';
+            ctx.beginPath();
+            ctx.ellipse(0, by + 2, 5, 3, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath();
+            ctx.arc(0, by, 4.5, 0, Math.PI * 2);
+            ctx.fill();
+            // Glowing amber globe
+            ctx.fillStyle = `rgba(251, 191, 36, ${0.28 * pulse})`;
+            ctx.beginPath();
+            ctx.arc(0, by, 10, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#f97316';
+            ctx.beginPath();
+            ctx.arc(0, by, 3.8, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#fef08a';
+            ctx.beginPath();
+            ctx.arc(-1, by - 1, 1.6, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.restore();
+    }
 }
 export function drawBritishRoundabout(ctx, rb, sprites, camX, camY) {
     const cx = rb.cx * TILE_SIZE - camX + TILE_SIZE / 2;

@@ -256,6 +256,13 @@ export interface RoundaboutDef {
   hasTrees?: boolean;
 }
 
+export interface CrosswalkDef {
+  x: number; // tile x center
+  y: number; // tile y center
+  angle: number; // road direction in radians
+  widthTiles: number;
+}
+
 export interface GameMap {
   id: string;
   name: string;
@@ -277,6 +284,7 @@ export interface GameMap {
   vectorRoads?: VectorRoad[];
   parkPolygons?: ParkPolygon[];
   osmBuildingBoxes?: [number, number, number, number][];
+  crosswalks?: CrosswalkDef[];
   zones?: ZoneRect[];
   stampId?: string;
 }

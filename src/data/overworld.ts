@@ -1,6 +1,7 @@
 import {
   BuildingSign,
   BuildingSpritePlacement,
+  CrosswalkDef,
   GameMap,
   HeroProp,
   Inspectable,
@@ -980,6 +981,54 @@ export function buildOverworld(): GameMap {
   }
 
   // =========================================================
+  // 10b. REAL GOOGLE-MAPS-VERIFIED BRITISH ZEBRA CROSSINGS!
+  // Auto-snapped to exact nearest OSM arterial road segment & exact road angle!
+  // =========================================================
+  const crosswalkTargets: [number, number][] = [
+    [88, 52],   // Evreux Way / Caldecott Park crossing
+    [94, 72],   // North Street / Rugby Central crossing
+    [110, 96],  // Church Street / Market Place & St Andrew's crossing
+    [138, 107], // Church Street / St Andrew's Gardens crossing
+    [182, 120], // Clifton Road crossing
+    [211, 150], // Whitehall Road (B5414) / Lawrence Sheriff School crossing
+    [146, 162], // Hillmorton Road (A428) / Moultrie Rd crossing
+    [104, 154], // Lawrence Sheriff St / Barby Rd & The Close crossing
+    [76, 147],  // Lawrence Sheriff St / Webb Ellis Statue & Museum crossing
+    [54, 114]   // Corporation Street (A426) / Art Gallery crossing
+  ];
+  const crosswalks: CrosswalkDef[] = [];
+  for (const [tx, ty] of crosswalkTargets) {
+    let bestDistSq = 1e9;
+    let bestPt: [number, number] = [tx, ty];
+    let bestAngle = 0;
+    let bestW = 2.1;
+    for (const r of OSM_ROADS) {
+      if (r.kind !== 'trunk' && r.kind !== 'primary' && r.kind !== 'secondary') continue;
+      for (let i = 1; i < r.points.length; i++) {
+        const [x1, y1] = r.points[i - 1];
+        const [x2, y2] = r.points[i];
+        const dx = x2 - x1;
+        const dy = y2 - y1;
+        const lenSq = dx * dx + dy * dy;
+        if (lenSq < 1e-4) continue;
+        const t = Math.max(0.15, Math.min(0.85, ((tx - x1) * dx + (ty - y1) * dy) / lenSq));
+        const px = x1 + t * dx;
+        const py = y1 + t * dy;
+        const dSq = (tx - px) * (tx - px) + (ty - py) * (ty - py);
+        if (dSq < bestDistSq) {
+          bestDistSq = dSq;
+          bestPt = [px, py];
+          bestAngle = Math.atan2(dy, dx);
+          bestW = r.widthTiles;
+        }
+      }
+    }
+    if (bestDistSq < 100) {
+      crosswalks.push({ x: bestPt[0], y: bestPt[1], angle: bestAngle, widthTiles: bestW });
+    }
+  }
+
+  // =========================================================
   // 11. REAL OPENSTREETMAP AREA & STREET ZONES!
   // =========================================================
   const zones: ZoneRect[] = [
@@ -1030,6 +1079,7 @@ export function buildOverworld(): GameMap {
     vectorRoads: OSM_ROADS,
     parkPolygons: OSM_PARKS,
     osmBuildingBoxes: OSM_BUILDING_BOXES,
+    crosswalks,
     zones
   };
 }
