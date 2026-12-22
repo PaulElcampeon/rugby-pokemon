@@ -12,32 +12,32 @@ import {
 } from '../types.js';
 import { InteriorExit } from './interiors.js';
 
-// Real-scale Rugby Town Centre (CV21): 216x180 (~3.5m/tile) with realistic narrow-to-medium
-// British street widths relative to street lengths + full Warwickshire residential terraces!
-export const OVERWORLD_W = 216;
-export const OVERWORLD_H = 180;
+// OpenStreetMap-faithful Rugby Town Centre (CV21): 224x184 tiles (~4.0m/tile)
+// Projected directly from official OpenStreetMap geometry (52.3680..52.3765, -1.2668..-1.2542)!
+export const OVERWORLD_W = 224;
+export const OVERWORLD_H = 184;
 
 export const OVERWORLD_DOORS: Record<string, InteriorExit> = {
-  hunts_bookshop: { overworldX: 94, overworldY: 103 },
-  cafe_vin_cinq: { overworldX: 106, overworldY: 101 },
-  rare_finds: { overworldX: 106, overworldY: 117 },
-  the_bull: { overworldX: 66, overworldY: 93 },
-  sheep_cobblers: { overworldX: 79, overworldY: 97 },
-  the_hideout: { overworldX: 79, overworldY: 122 },
-  the_crown: { overworldX: 97, overworldY: 77 },
-  molino_coffee: { overworldX: 115, overworldY: 81 },
-  rugby_central: { overworldX: 83, overworldY: 68 },
-  bacco_lounge: { overworldX: 114, overworldY: 68 },
-  rupert_brooke: { overworldX: 136, overworldY: 68 },
-  sass_boutique: { overworldX: 157, overworldY: 68 },
-  wild_and_free: { overworldX: 120, overworldY: 48 },
-  rugby_theatre: { overworldX: 161, overworldY: 49 },
-  st_andrews: { overworldX: 147, overworldY: 109 },
-  merchants_inn: { overworldX: 118, overworldY: 113 },
-  art_gallery: { overworldX: 47, overworldY: 99 },
-  webb_ellis_museum: { overworldX: 47, overworldY: 123 },
-  rugby_school: { overworldX: 83, overworldY: 156 },
-  the_courthouse: { overworldX: 111, overworldY: 48 }
+  hunts_bookshop: { overworldX: 82, overworldY: 115 },
+  cafe_vin_cinq: { overworldX: 69, overworldY: 137 },
+  rare_finds: { overworldX: 82, overworldY: 131 },
+  the_bull: { overworldX: 56, overworldY: 117 },
+  sheep_cobblers: { overworldX: 69, overworldY: 109 },
+  the_hideout: { overworldX: 69, overworldY: 98 },
+  the_crown: { overworldX: 72, overworldY: 83 },
+  molino_coffee: { overworldX: 84, overworldY: 87 },
+  rugby_central: { overworldX: 54, overworldY: 66 },
+  bacco_lounge: { overworldX: 91, overworldY: 64 },
+  rupert_brooke: { overworldX: 117, overworldY: 80 },
+  sass_boutique: { overworldX: 90, overworldY: 54 },
+  wild_and_free: { overworldX: 104, overworldY: 67 },
+  rugby_theatre: { overworldX: 108, overworldY: 52 },
+  st_andrews: { overworldX: 98, overworldY: 105 },
+  merchants_inn: { overworldX: 95, overworldY: 123 },
+  art_gallery: { overworldX: 40, overworldY: 109 },
+  webb_ellis_museum: { overworldX: 40, overworldY: 132 },
+  rugby_school: { overworldX: 57, overworldY: 152 },
+  the_courthouse: { overworldX: 71, overworldY: 43 }
 };
 
 interface BuildingSpec {
@@ -47,7 +47,7 @@ interface BuildingSpec {
   y: number;
   w: number;
   h: number;
-  doorX: number; // absolute tile x
+  doorX: number;
   signText: string;
   signBg: string;
   signFg: string;
@@ -134,96 +134,58 @@ export function buildOverworld(): GameMap {
   markReserved(0, 0, 3, h - 1);
   markReserved(w - 4, 0, w - 1, h - 1);
 
-  // Base urban town centre Yorkstone paving inside the Ring Road (x=32..184, y=36..146)
-  fillG(32, 36, 184, 146, 'pavement', false, false);
-  // Lush green residential garden grounds outside the Ring Road
-  fillG(3, 2, 28, h - 3, 'grass', false, false);
-  fillG(188, 2, w - 4, h - 3, 'grass', false, false);
+  // Base urban Yorkstone paving across core commercial Rugby Town Centre (between Corporation St & Railway Terrace)
+  fillG(31, 35, 154, 144, 'pavement', false, false);
+  // Green Warwickshire residential grounds outside core commercial zone (west of Corporation St, east of Railway Terrace, south of Hillmorton Rd)
+  fillG(3, 2, 26, h - 3, 'grass', false, false);
+  fillG(155, 2, w - 4, h - 3, 'grass', false, false);
+  fillG(27, 146, 194, h - 3, 'grass', false, false);
 
   // =========================================================
-  // 2. CALDECOTT PARK (North of Evreux Way — x=44..172, y=2..31)
+  // 2. CALDECOTT PARK (Top-Centre, EXACT OSM location: x=46..108, y=2..30!)
   // =========================================================
-  fillG(44, 2, 172, 31, 'grass', false, true);
-  for (let x = 48; x <= 168; x += 6) {
+  fillG(46, 2, 108, 30, 'grass', false, true);
+  for (let x = 50; x <= 104; x += 6) {
     if (ground[5][x] === 'grass') ground[5][x] = 'grass_flower';
-    if (ground[27][x] === 'grass') ground[27][x] = 'grass_flower';
+    if (ground[26][x] === 'grass') ground[26][x] = 'grass_flower';
   }
-  // Ornate Iron Park Railings along Evreux Way (y=31) with 3 wide pedestrian gates!
-  for (let x = 45; x <= 171; x++) {
-    if (x >= 68 && x <= 70) continue; // West Park Gate
-    if (x >= 103 && x <= 107) continue; // Main Central Park Gate (facing North St!)
-    if (x >= 140 && x <= 142) continue; // East Park Gate
-    putO(x, 31, 'fence_iron');
+  // Ornate Iron Park Railings along Evreux Way / Regent Place (y=30) with 3 gates!
+  for (let x = 47; x <= 107; x++) {
+    if (x >= 64 && x <= 67) continue; // Main South Gate (facing North Street!)
+    if (x >= 95 && x <= 98) continue; // East Gate (facing Regent Street!)
+    putO(x, 30, 'fence_iron');
   }
-  // Caldecott Park footpaths
-  clearRect(104, 18, 106, 31, 'cobble_warm', true);
-  clearRect(68, 24, 70, 31, 'cobble_warm', true);
-  clearRect(140, 24, 142, 31, 'cobble_warm', true);
-  clearRect(68, 24, 142, 25, 'cobble_warm', true);
-  clearRect(100, 12, 110, 18, 'cobble_warm', true);
-  // Duck Pond (west side of park — animated mallards swim around (78, 15)!)
-  fillG(70, 11, 86, 19, 'water', true, true);
+  clearRect(64, 16, 67, 30, 'cobble_warm', true);
+  clearRect(95, 22, 98, 30, 'cobble_warm', true);
+  clearRect(64, 22, 98, 23, 'cobble_warm', true);
+  clearRect(74, 11, 86, 17, 'cobble_warm', true);
+  // Caldecott Duck Pond (west side of park — ducks swim around (58, 14)!)
+  fillG(51, 10, 65, 18, 'water', true, true);
   // Victorian Bandstand (centre of Caldecott Park)
-  heroProps.push({ id: 'caldecott_bandstand', kind: 'park_bandstand', x: 103, y: 13, w: 5, h: 4 });
-  for (let y = 14; y <= 16; y++) for (let x = 104; x <= 106; x++) solid[y][x] = true;
+  heroProps.push({ id: 'caldecott_bandstand', kind: 'park_bandstand', x: 78, y: 12, w: 5, h: 4 });
+  for (let y = 13; y <= 15; y++) for (let x = 79; x <= 81; x++) solid[y][x] = true;
 
   // TALL GRASS MEADOWS (Wild Warwickshire Critters!)
-  fillG(48, 6, 65, 21, 'tall_grass', false, true);
-  fillG(116, 6, 138, 19, 'tall_grass', false, true);
-  fillG(148, 7, 166, 21, 'tall_grass', false, true);
+  fillG(48, 20, 61, 28, 'tall_grass', false, true);
+  fillG(88, 5, 105, 19, 'tall_grass', false, true);
 
-  for (const [tx, ty] of [
-    [46, 4], [46, 27], [67, 7], [90, 8], [94, 18], [113, 8], [142, 6], [144, 17], [169, 5], [168, 26]
-  ]) {
+  for (const [tx, ty] of [[48, 4], [69, 6], [73, 18], [85, 7], [105, 25], [63, 27]]) {
     putO(tx, ty, 'tree_oak');
   }
-  putO(102, 28, 'bench');
-  putO(108, 28, 'bench');
-  putO(88, 22, 'bench');
-  putO(124, 22, 'bench');
-  putO(72, 28, 'bench');
-  putO(138, 28, 'bench');
-  signs.push({ x: 102, y: 30, w: 6, text: 'CALDECOTT PARK', bg: '#15803d', fg: '#fef9c3' });
+  putO(62, 28, 'bench');
+  putO(69, 28, 'bench');
+  putO(93, 28, 'bench');
+  signs.push({ x: 63, y: 29, w: 6, text: 'CALDECOTT PARK', bg: '#15803d', fg: '#fef9c3' });
 
   // =========================================================
-  // 3. REAL-PROPORTION 3-TILE BRITISH RING ROAD & ALL 5 ROUNDABOUTS!
+  // 3. REAL OPENSTREETMAP ARTERIAL ROADS & ALL 4 REAL ROUNDABOUTS!
   // =========================================================
   const roundabouts: RoundaboutDef[] = [
     {
       id: 'rb_nw',
       name: 'CORPORATION ST / EVREUX WAY',
-      cx: 30,
-      cy: 34,
-      outerRadius: 5.0,
-      islandRadius: 2.3,
-      exits: ['n', 'e', 's', 'w'],
-      hasTrees: true
-    },
-    {
-      id: 'rb_ne',
-      name: 'EVREUX WAY / RAILWAY TERRACE',
-      cx: 186,
-      cy: 34,
-      outerRadius: 4.8,
-      islandRadius: 2.2,
-      exits: ['n', 'e', 's', 'w'],
-      hasTrees: true
-    },
-    {
-      id: 'rb_east',
-      name: 'CHURCH ST / CLIFTON RD',
-      cx: 186,
-      cy: 94,
-      outerRadius: 4.6,
-      islandRadius: 2.1,
-      exits: ['n', 'e', 's', 'w'],
-      hasTrees: false
-    },
-    {
-      id: 'rb_se',
-      name: 'CLIFTON RD / WHITEHALL RD',
-      cx: 186,
-      cy: 148,
+      cx: 28,
+      cy: 28,
       outerRadius: 5.0,
       islandRadius: 2.3,
       exits: ['n', 'e', 's', 'w'],
@@ -231,149 +193,215 @@ export function buildOverworld(): GameMap {
     },
     {
       id: 'rb_sw',
-      name: 'WARWICK ST / DUNCHURCH GYRATORY',
-      cx: 30,
-      cy: 148,
-      outerRadius: 5.6,
-      islandRadius: 2.6,
+      name: 'WARWICK ST / LAWFORD GYRATORY',
+      cx: 28,
+      cy: 144,
+      outerRadius: 5.4,
+      islandRadius: 2.5,
+      exits: ['n', 'e', 's', 'w'],
+      hasTrees: true
+    },
+    {
+      id: 'rb_east',
+      name: 'CLIFTON RD / MURRAY RD / WHITEHALL',
+      cx: 194,
+      cy: 114,
+      outerRadius: 4.8,
+      islandRadius: 2.2,
+      exits: ['n', 'e', 's', 'w'],
+      hasTrees: true
+    },
+    {
+      id: 'rb_se',
+      name: 'HILLMORTON RD / WHITEHALL B5414',
+      cx: 194,
+      cy: 152,
+      outerRadius: 5.2,
+      islandRadius: 2.4,
       exits: ['n', 'e', 's', 'w'],
       hasTrees: true
     }
   ];
 
-  // --- North Ring Road: Evreux Way (B5414) — 3 tiles asphalt y=33..35, sidewalks y=32 & 36 ---
-  fillG(3, 32, w - 4, 32, 'pavement', false, true);
-  fillG(3, 33, w - 4, 35, 'asphalt', false, true);
-  fillG(3, 36, w - 4, 36, 'pavement', false, true);
-  for (let x = 37; x <= 179; x++) ground[34][x] = 'asphalt_dash_h';
-  for (let x = 4; x <= 23; x++) ground[34][x] = 'asphalt_dash_h'; // Oliver St
-  for (let x = 193; x <= w - 5; x++) ground[34][x] = 'asphalt_dash_h'; // Clifton Rd East
+  // --- WEST ARTERIAL (Orange A426/A428): Newbold Rd → Corporation St → Dunchurch Rd (x=27..29) ---
+  fillG(26, 2, 26, h - 3, 'pavement', false, true);
+  fillG(27, 2, 29, h - 3, 'asphalt', false, true);
+  fillG(30, 2, 30, h - 3, 'pavement', false, true);
+  for (let y = 3; y <= 21; y++) ground[y][28] = 'asphalt_dash_v';     // Newbold Rd (A426)
+  for (let y = 35; y <= 136; y++) ground[y][28] = 'asphalt_dash_v';   // Corporation St (A426/A428)
+  for (let y = 152; y <= h - 4; y++) ground[y][28] = 'asphalt_dash_v'; // Dunchurch Rd (A426)
 
-  // --- West Ring Road: Corporation St & Warwick St (A426) — 3 tiles asphalt x=29..31, sidewalks x=28 & 32 ---
-  fillG(28, 2, 28, h - 3, 'pavement', false, true);
-  fillG(29, 2, 31, h - 3, 'asphalt', false, true);
-  fillG(32, 2, 32, h - 3, 'pavement', false, true);
-  for (let y = 41; y <= 140; y++) ground[y][30] = 'asphalt_dash_v';
-  for (let y = 3; y <= 27; y++) ground[y][30] = 'asphalt_dash_v'; // Newbold Rd (A426)
-  for (let y = 156; y <= h - 4; y++) ground[y][30] = 'asphalt_dash_v'; // Dunchurch Rd (A426)
+  // --- OLIVER STREET (West from NW Roundabout, y=27..29, x=3..24) ---
+  fillG(3, 26, 24, 26, 'pavement', false, true);
+  fillG(3, 27, 24, 29, 'asphalt', false, true);
+  fillG(3, 30, 24, 30, 'pavement', false, true);
+  for (let x = 4; x <= 21; x++) ground[28][x] = 'asphalt_dash_h';
 
-  // --- East Ring Road: Clifton Rd (B5414) — 3 tiles asphalt x=185..187, sidewalks x=184 & 188 ---
-  fillG(184, 2, 184, h - 3, 'pavement', false, true);
-  fillG(185, 2, 187, h - 3, 'asphalt', false, true);
-  fillG(188, 2, 188, h - 3, 'pavement', false, true);
-  for (let y = 41; y <= 87; y++) ground[y][186] = 'asphalt_dash_v';
-  for (let y = 101; y <= 141; y++) ground[y][186] = 'asphalt_dash_v';
-  for (let y = 3; y <= 27; y++) ground[y][186] = 'asphalt_dash_v'; // Railway Terrace (→ Rugby Station)
-  for (let y = 155; y <= h - 4; y++) ground[y][186] = 'asphalt_dash_v'; // Murray Rd
+  // --- EVREUX WAY (NW Roundabout east to North St, y=31..33, x=28..66) ---
+  // Note: connects cleanly into NW Roundabout east exit at y=27..29 via gentle step at x=33..38!
+  fillG(28, 26, 36, 26, 'pavement', false, true);
+  fillG(28, 27, 36, 29, 'asphalt', false, true);
+  fillG(34, 29, 36, 34, 'asphalt', false, true);
+  fillG(34, 31, 67, 31, 'pavement', false, true);
+  fillG(34, 32, 67, 34, 'asphalt', false, true);
+  fillG(34, 35, 67, 35, 'pavement', false, true);
+  for (let x = 38; x <= 63; x++) ground[33][x] = 'asphalt_dash_h';
 
-  // --- South Ring Road: Lawrence Sheriff St & Whitehall Rd — 3 tiles asphalt y=147..149, sidewalks y=146 & 150 ---
-  fillG(3, 146, w - 4, 146, 'pavement', false, true);
-  fillG(3, 147, w - 4, 149, 'asphalt', false, true);
-  fillG(3, 150, w - 4, 150, 'pavement', false, true);
-  for (let x = 38; x <= 179; x++) ground[148][x] = 'asphalt_dash_h';
-  for (let x = 4; x <= 22; x++) ground[148][x] = 'asphalt_dash_h'; // Lawford Rd (A428)
-  for (let x = 193; x <= w - 5; x++) ground[148][x] = 'asphalt_dash_h'; // Lower Hillmorton Rd
+  // --- REGENT PLACE (South of Caldecott Park east to Railway Terrace, y=32..34, x=67..156!) ---
+  fillG(67, 31, 156, 31, 'pavement', false, true);
+  fillG(67, 32, 156, 34, 'asphalt', false, true);
+  fillG(67, 35, 156, 35, 'pavement', false, true);
+  for (let x = 69; x <= 152; x++) ground[33][x] = 'asphalt_dash_h';
 
-  // --- East Roundabout Outbound Spur: Moultrie Rd — 3 tiles asphalt y=93..95, sidewalks y=92 & 96 ---
-  fillG(188, 92, w - 4, 92, 'pavement', false, true);
-  fillG(188, 93, w - 4, 95, 'asphalt', false, true);
-  fillG(188, 96, w - 4, 96, 'pavement', false, true);
-  for (let x = 193; x <= w - 5; x++) ground[94][x] = 'asphalt_dash_h';
+  // --- NORTH STREET (Evreux Way south past Rugby Central to Market Place & Church St, x=64..66, y=34..84!) ---
+  clearRect(63, 35, 63, 84, 'pavement', true);
+  clearRect(64, 35, 66, 84, 'asphalt', true);
+  for (let y = 36; y <= 82; y++) ground[y][65] = 'asphalt_dash_v';
+  clearRect(67, 35, 67, 84, 'pavement', true);
 
-  // --- Quiet Parallel Residential Side Lanes outside the Ring Road (so players can explore every house!) ---
-  clearRect(17, 37, 18, 145, 'pavement', true); // West residential lane (Bilton / Oliver back terrace)
-  clearRect(19, 64, 27, 65, 'pavement', true);  // Side road linking West lane to Corporation St
-  clearRect(19, 114, 27, 115, 'pavement', true); // Side road linking West lane to Warwick St
-  clearRect(201, 37, 202, 145, 'pavement', true); // East residential lane (Clifton / Moultrie terrace)
-  clearRect(189, 64, 200, 65, 'pavement', true);  // Side lane linking East lane to Clifton Rd
-  clearRect(189, 118, 200, 119, 'pavement', true); // Side lane linking East lane to Clifton Rd
+  // --- CHURCH STREET (Market Place east past St Andrew's Church & Gardens to Railway Terrace, y=94..96, x=86..156!) ---
+  clearRect(86, 93, 156, 93, 'pavement', true);
+  clearRect(86, 94, 156, 96, 'asphalt', true);
+  for (let x = 88; x <= 152; x++) ground[95][x] = 'asphalt_dash_h';
+  clearRect(86, 97, 156, 97, 'pavement', true);
 
-  // --- Zebra Crossings across Ring Road ---
-  for (let y = 33; y <= 35; y++) {
-    for (const zx of [68, 69, 70, 104, 105, 106, 140, 141, 142]) ground[y][zx] = 'zebra_h';
+  // --- RAILWAY TERRACE (North–South linking Rugby Station -> Church St -> Clifton Rd, x=154..156, y=2..115!) ---
+  fillG(153, 2, 153, 116, 'pavement', false, true);
+  fillG(154, 2, 156, 116, 'asphalt', false, true);
+  fillG(157, 2, 157, 116, 'pavement', false, true);
+  for (let y = 3; y <= 91; y++) ground[y][155] = 'asphalt_dash_v';
+  for (let y = 98; y <= 111; y++) ground[y][155] = 'asphalt_dash_v';
+
+  // --- CLIFTON ROAD (Railway Terrace east to Clifton/Murray/Whitehall Roundabout + east outbound, y=113..115, x=154..w-4!) ---
+  fillG(154, 112, w - 4, 112, 'pavement', false, true);
+  fillG(154, 113, w - 4, 115, 'asphalt', false, true);
+  fillG(154, 116, w - 4, 116, 'pavement', false, true);
+  for (let x = 158; x <= 187; x++) ground[114][x] = 'asphalt_dash_h';
+  for (let x = 201; x <= w - 5; x++) ground[114][x] = 'asphalt_dash_h'; // Clifton Rd East / Earl St
+
+  // --- MURRAY ROAD -> WHITEHALL ROAD (B5414) -> BRUCE WILLIAMS WAY (Far-East N–S spine, x=193..195, y=2..h-3!) ---
+  fillG(192, 2, 192, h - 3, 'pavement', false, true);
+  fillG(193, 2, 195, h - 3, 'asphalt', false, true);
+  fillG(196, 2, 196, h - 3, 'pavement', false, true);
+  for (let y = 3; y <= 107; y++) ground[y][194] = 'asphalt_dash_v';     // Murray Road
+  for (let y = 121; y <= 145; y++) ground[y][194] = 'asphalt_dash_v';   // Whitehall Road (B5414)
+  for (let y = 159; y <= h - 4; y++) ground[y][194] = 'asphalt_dash_v'; // Bruce Williams Way
+
+  // --- LAWFORD ROAD (A428 West from SW Gyratory, y=143..145, x=3..24) ---
+  fillG(3, 142, 24, 142, 'pavement', false, true);
+  fillG(3, 143, 24, 145, 'asphalt', false, true);
+  fillG(3, 146, 24, 146, 'pavement', false, true);
+  for (let x = 4; x <= 20; x++) ground[144][x] = 'asphalt_dash_h';
+
+  // --- LAWRENCE SHERIFF STREET (SW Gyratory east past Webb Ellis Statue & Rugby School, y=143..145, x=28..96) ---
+  fillG(28, 142, 96, 142, 'pavement', false, true);
+  fillG(28, 143, 96, 145, 'asphalt', false, true);
+  fillG(28, 146, 96, 146, 'pavement', false, true);
+  for (let x = 36; x <= 92; x++) ground[144][x] = 'asphalt_dash_h';
+
+  // --- HILLMORTON ROAD (A428 — steps smoothly ESE at Barby Rd x=94..96 to SE Roundabout y=151..153!) ---
+  fillG(93, 143, 93, 153, 'pavement', false, true);
+  fillG(94, 143, 96, 153, 'asphalt', false, true);
+  fillG(97, 143, 97, 153, 'pavement', false, true);
+  fillG(94, 150, w - 4, 150, 'pavement', false, true);
+  fillG(94, 151, w - 4, 153, 'asphalt', false, true);
+  fillG(94, 154, w - 4, 154, 'pavement', false, true);
+  for (let x = 98; x <= 186; x++) ground[152][x] = 'asphalt_dash_h';   // Hillmorton Road (A428)
+  for (let x = 202; x <= w - 5; x++) ground[152][x] = 'asphalt_dash_h'; // Hillmorton Road East
+
+  // --- BARBY ROAD (South from Lawrence Sheriff / Hillmorton Rd between The Close & Rugby School/Horton Cres!) ---
+  fillG(94, 154, 95, h - 3, 'asphalt', false, true);
+  fillG(93, 154, 93, h - 3, 'pavement', false, true);
+  fillG(96, 154, 96, h - 3, 'pavement', false, true);
+
+  // =========================================================
+  // 4. REAL OPENSTREETMAP INNER STREETS & RESIDENTIAL GRIDS!
+  // =========================================================
+  // MARKET PLACE & 1887 JUBILEE CLOCK TOWER PLAZA
+  clearRect(64, 84, 88, 98, 'cobble_warm', true);
+
+  // --- INDEPENDENT QUARTER (TRUE OSM ORIENTATION: N-S REGENT ST + E-W BANK / HENRY / CASTLE STS!) ---
+  // Regent Street (NORTH-SOUTH from Church St up to Regent Place / Caldecott Park!)
+  clearRect(96, 35, 98, 93, 'cobble_warm', true);
+  // Albert Street (NORTH-SOUTH parallel east of Regent St!)
+  clearRect(125, 35, 126, 93, 'cobble', true);
+  // Henry Street / James Street (EAST-WEST connecting Regent St -> Albert St -> Railway Terrace!)
+  clearRect(99, 53, 153, 55, 'cobble', true);
+  // Bank Street (EAST-WEST connecting Regent St -> Albert St!)
+  clearRect(99, 68, 124, 70, 'cobble', true);
+  // Castle Street (EAST-WEST connecting Regent St -> Albert St -> Gas St!)
+  clearRect(99, 81, 139, 83, 'cobble', true);
+  // Gas Street (NORTH-SOUTH linking Castle St -> Church St!)
+  clearRect(138, 82, 139, 93, 'cobble', true);
+
+  // --- HISTORIC SOUTH-CENTRAL SHOPPING STREETS (Market Place -> Lawrence Sheriff St!) ---
+  // Chapel Street (WEST from Market Place to Corporation St!)
+  clearRect(30, 84, 64, 86, 'cobble', true);
+  // High Street (NORTH-SOUTH pedestrianized shopping spine!)
+  clearRect(74, 98, 76, 142, 'cobble_warm', true);
+  // Sheep Street (NORTH-SOUTH historic independent street west of High St!)
+  clearRect(60, 86, 62, 142, 'cobble_warm', true);
+  // Drury Lane (NORTH-SOUTH cozy cobbled lane west of Sheep St!)
+  clearRect(50, 86, 51, 142, 'cobble', true);
+  // Little Church Street (NORTH-SOUTH along west side of St Andrew's Church to Lawrence Sheriff St!)
+  clearRect(89, 97, 90, 142, 'cobble', true);
+  // Little Elborow Street & St Matthew's Street (West Cultural Quarter!)
+  clearRect(30, 110, 50, 113, 'pavement', true);
+  clearRect(30, 112, 50, 113, 'cobble', true);
+  clearRect(30, 133, 50, 135, 'cobble', true);
+  // Market Mall Forecourt (south of Rugby Central) & side access lane
+  clearRect(35, 67, 63, 77, 'pavement', true);
+  clearRect(33, 35, 34, 84, 'pavement', true);
+
+  // --- SOUTHEAST HISTORIC STREETS (St Andrew's Gardens -> Hillmorton Rd!) ---
+  // Church Walk (NORTH-SOUTH east of St Andrew's Church down to Hillmorton Rd!)
+  clearRect(108, 97, 109, 150, 'cobble', true);
+  // Elsee Road (EAST-WEST south of St Andrew's Gardens linking Church Walk -> Moultrie Rd!)
+  clearRect(110, 124, 156, 125, 'cobble', true);
+  // Moultrie Road (NORTH-SOUTH linking Clifton Rd -> Hillmorton Rd!)
+  clearRect(155, 116, 157, 150, 'cobble', true);
+
+  // --- EAST RUGBY VICTORIAN TERRACED GRID (Railway Terrace <-> Bath St <-> Murray Rd!) ---
+  clearRect(172, 2, 173, 112, 'pavement', true);   // Bath Street (N-S!)
+  clearRect(157, 32, 192, 33, 'pavement', true);   // Market St / Park Rd continuation
+  clearRect(157, 48, 192, 49, 'pavement', true);   // Spring Street (E-W!)
+  clearRect(157, 66, 192, 67, 'pavement', true);   // Arnold Street (E-W!)
+  clearRect(157, 82, 192, 83, 'pavement', true);   // Charlotte Street (E-W!)
+  clearRect(157, 96, 192, 97, 'pavement', true);   // William Street (E-W!)
+  clearRect(206, 2, 207, 178, 'pavement', true);   // Grosvenor / East Terrace lane (N-S!)
+
+  // --- WEST RUGBY RESIDENTIAL STREETS (West of Corporation St — Oliver / Westway / Plowman!) ---
+  clearRect(15, 30, 16, 142, 'pavement', true);    // Westway / Plowman Street (N-S!)
+  clearRect(4, 62, 26, 63, 'pavement', true);      // Bridget Street (E-W!)
+  clearRect(4, 96, 26, 97, 'pavement', true);      // West Leyes (E-W!)
+  clearRect(4, 122, 26, 123, 'pavement', true);    // Frederick Street (E-W!)
+
+  // --- ZEBRA CROSSINGS ---
+  for (let y = 32; y <= 34; y++) {
+    for (const zx of [64, 65, 66, 96, 97, 98]) ground[y][zx] = 'zebra_h';
   }
-  for (let y = 147; y <= 149; y++) {
-    for (const zx of [65, 66, 67, 99, 100, 101, 123, 124, 125]) ground[y][zx] = 'zebra_h';
+  for (let y = 143; y <= 145; y++) {
+    for (const zx of [40, 41, 42, 56, 57, 58, 74, 75, 76]) ground[y][zx] = 'zebra_h';
   }
-  for (let x = 29; x <= 31; x++) {
-    for (const zy of [78, 79, 102, 103, 126, 127]) ground[zy][x] = 'zebra_h';
+  for (let y = 151; y <= 153; y++) {
+    for (const zx of [108, 109, 110, 155, 156, 157]) ground[y][zx] = 'zebra_h';
   }
-  for (let x = 185; x <= 187; x++) {
-    for (const zy of [70, 71, 115, 116]) ground[zy][x] = 'zebra_h';
+  for (let x = 27; x <= 29; x++) {
+    for (const zy of [84, 85, 112, 113]) ground[zy][x] = 'zebra_h';
   }
 
-  // UK Highway Direction Signs at Roundabout Approaches
+  // UK Highway Direction Signs
   signs.push(
-    { x: 20, y: 31, w: 6, text: '← A426 NEWBOLD', bg: '#15803d', fg: '#ffffff' },
-    { x: 190, y: 31, w: 7, text: 'RUGBY STATION ↑', bg: '#15803d', fg: '#ffffff' },
-    { x: 192, y: 91, w: 6, text: 'MOULTRIE RD →', bg: '#1e3a8a', fg: '#ffffff' },
-    { x: 191, y: 145, w: 8, text: 'HILLMORTON →', bg: '#15803d', fg: '#ffffff' },
-    { x: 14, y: 145, w: 7, text: '← A428 LAWFORD', bg: '#15803d', fg: '#ffffff' },
-    { x: 20, y: 155, w: 7, text: 'A426 DUNCHURCH ↓', bg: '#15803d', fg: '#ffffff' }
+    { x: 18, y: 25, w: 6, text: '← A426 NEWBOLD', bg: '#15803d', fg: '#ffffff' },
+    { x: 158, y: 12, w: 7, text: 'RUGBY STATION ↑', bg: '#15803d', fg: '#ffffff' },
+    { x: 199, y: 111, w: 7, text: 'CLIFTON RD →', bg: '#1e3a8a', fg: '#ffffff' },
+    { x: 199, y: 149, w: 8, text: 'A428 HILLMORTON →', bg: '#15803d', fg: '#ffffff' },
+    { x: 12, y: 141, w: 7, text: '← A428 LAWFORD', bg: '#15803d', fg: '#ffffff' },
+    { x: 18, y: 152, w: 7, text: 'A426 DUNCHURCH ↓', bg: '#15803d', fg: '#ffffff' }
   );
 
   // =========================================================
-  // 4. REAL-PROPORTION INNER STREETS NETWORK (CV21!)
-  // =========================================================
-  // North Street (42 tiles long × 3 tiles asphalt + 1-tile sidewalks!)
-  clearRect(103, 36, 103, 78, 'pavement', true);
-  clearRect(104, 36, 106, 78, 'asphalt', true);
-  for (let y = 37; y <= 76; y++) ground[y][105] = 'asphalt_dash_v';
-  clearRect(107, 36, 107, 78, 'pavement', true);
-
-  // Bank Street (45 tiles long × cozy 2-tile cobbled lane!)
-  clearRect(107, 49, 152, 49, 'pavement', true);
-  clearRect(107, 50, 152, 51, 'cobble', true);
-
-  // Henry Street (36 tiles long × cozy 2-tile cobbled lane + Theatre Plaza!)
-  clearRect(152, 36, 153, 72, 'cobble', true);
-  clearRect(154, 50, 184, 52, 'cobble', true);
-
-  // Regent Street (77 tiles long × 3-tile warm cobbled Independent Quarter promenade!)
-  clearRect(107, 69, 184, 69, 'pavement', true);
-  clearRect(107, 70, 184, 72, 'cobble_warm', true);
-
-  // MARKET PLACE & 1887 JUBILEE CLOCK TOWER PLAZA
-  clearRect(92, 78, 118, 92, 'cobble_warm', true);
-
-  // Chapel Street (60 tiles long × 3-tile cobbled street west to Corporation St!)
-  clearRect(32, 78, 92, 80, 'cobble', true);
-
-  // Church Street (63 tiles long × 3-tile asphalt + 1-tile sidewalks east to East Roundabout!)
-  clearRect(118, 92, 181, 92, 'pavement', true);
-  clearRect(118, 93, 181, 95, 'asphalt', true);
-  for (let x = 120; x <= 179; x++) ground[94][x] = 'asphalt_dash_h';
-  clearRect(118, 96, 181, 96, 'pavement', true);
-
-  // Little Church Street (50 tiles long × cozy 2-tile cobbled lane!)
-  clearRect(123, 96, 124, 146, 'cobble', true);
-
-  // High Street (54 tiles long × 3-tile historic pedestrianized shopping spine!)
-  clearRect(99, 92, 101, 146, 'cobble_warm', true);
-
-  // Sheep Street (66 tiles long × 3-tile historic Warwickshire shopping & townhouse street!)
-  clearRect(71, 80, 73, 146, 'cobble_warm', true);
-
-  // Drury Passage (24 tiles long × narrow 2-tile historic alleyway!)
-  clearRect(74, 113, 98, 114, 'cobble', true);
-
-  // Little Elborow Street (38 tiles long × 2-tile lane past Art Gallery!)
-  clearRect(32, 100, 70, 103, 'pavement', true);
-  clearRect(32, 102, 70, 103, 'cobble', true);
-
-  // St Matthew's Street (38 tiles long × 2-tile lane past Webb Ellis Museum!)
-  clearRect(32, 124, 70, 127, 'cobble', true);
-
-  // Elborow Connector Lane (connecting Chapel St ↔ Little Elborow ↔ St Matthew's ↔ Lawrence Sheriff St)
-  clearRect(35, 80, 36, 146, 'cobble', true);
-
-  // Market Mall Forecourt & Connector Paths around Rugby Central
-  clearRect(62, 69, 92, 77, 'pavement', true);
-  clearRect(58, 37, 60, 78, 'pavement', true);
-
-  // =========================================================
-  // 5. STAMP CIRCULAR ROUNDABOUT CARRIAGEWAYS & SOLID ISLANDS
-  // (Asphalt strictly inside outerRadius - 0.72 -> silky-smooth circular kerb!)
+  // 5. STAMP ALL 4 REAL CIRCULAR ROUNDABOUTS!
   // =========================================================
   for (const rb of roundabouts) {
     const rFillSq = (rb.outerRadius - 0.72) * (rb.outerRadius - 0.72);
@@ -400,14 +428,14 @@ export function buildOverworld(): GameMap {
       y: signY,
       title: `Roundabout: ${rb.name}`,
       lines: [
-        `One of Rugby Town Centre's 5 real ring-road roundabouts (${rb.name}).`,
+        `One of Rugby Town Centre's real ring-road roundabouts (${rb.name}).`,
         'Remember UK Highway Code: give way to traffic from the right and circulate clockwise!'
       ]
     });
   }
 
   // =========================================================
-  // 6. BUILDING & RESIDENTIAL HOUSE PLACEMENT HELPERS!
+  // 6. BUILDING & RESIDENTIAL HOUSE HELPERS!
   // =========================================================
   const placeBuilding = (b: BuildingSpec) => {
     const { x, y, w: bw, h: bh } = b;
@@ -465,8 +493,7 @@ export function buildOverworld(): GameMap {
     y: number,
     kind: HouseKind,
     groundUnder: TileId,
-    streetLabel?: string,
-    apronDir?: 's' | 'w' | 'e' | 'none'
+    streetLabel?: string
   ): boolean => {
     const bw = kind === 'house_georgian_townhouse' ? 5 : 6;
     const bh = 5;
@@ -477,9 +504,8 @@ export function buildOverworld(): GameMap {
       }
     }
     houseCounter++;
-    const id = `res_house_${houseCounter}`;
     placeBuilding({
-      id,
+      id: `res_house_${houseCounter}`,
       spriteKey: kind,
       x,
       y,
@@ -493,44 +519,52 @@ export function buildOverworld(): GameMap {
       hideSign: true,
       extraHeadroomPx: kind === 'house_georgian_townhouse' ? 62 : 44
     });
-
-    // Ensure front garden apron tile row is neat and walkable
-    if (apronDir === 's' && y + bh < h - 3) {
+    if (y + bh < h - 3 && groundUnder === 'grass') {
       for (let ax = x; ax < x + bw; ax++) {
-        if (!solid[y + bh][ax] && !reserved[y + bh][ax]) {
-          ground[y + bh][ax] = groundUnder === 'grass' ? 'pavement' : ground[y + bh][ax];
-        }
+        if (!solid[y + bh][ax] && !reserved[y + bh][ax]) ground[y + bh][ax] = 'pavement';
       }
     }
     return true;
   };
 
   // =========================================================
-  // 7. PLACE ALL 20 REAL WALKABLE SHOPS & ICONIC LANDMARKS!
+  // 7. ALL 20 WALKABLE SHOPS & LANDMARKS IN EXACT OSM POSITIONS!
   // =========================================================
-  // --- RUGBY CENTRAL SHOPPING CENTRE ---
+  // --- RUGBY CENTRAL SHOPPING CENTRE (West of North St, North of Chapel St!) ---
   placeBuilding({
     id: 'rugby_central_ext',
     spriteKey: 'rugby_central',
-    x: 64, y: 54, w: 26, h: 15,
-    doorX: 83,
+    x: 37, y: 52, w: 24, h: 15,
+    doorX: 54,
     signText: 'RUGBY CENTRAL MALL', signBg: '#1e3a8a', signFg: '#fde047',
     targetMap: 'rugby_central', targetSpawnX: 16, targetSpawnY: 19, stampId: 'rugby_central',
     extraHeadroomPx: 14
   });
-  solid[68][82] = false;
-  solid[68][84] = false;
+  solid[66][53] = false;
+  solid[66][55] = false;
   warps.push(
-    { x: 82, y: 68, targetMap: 'rugby_central', targetX: 16, targetY: 19, targetDir: 'up', label: 'RUGBY CENTRAL', stampId: 'rugby_central' },
-    { x: 84, y: 68, targetMap: 'rugby_central', targetX: 16, targetY: 19, targetDir: 'up', label: 'RUGBY CENTRAL', stampId: 'rugby_central' }
+    { x: 53, y: 66, targetMap: 'rugby_central', targetX: 16, targetY: 19, targetDir: 'up', label: 'RUGBY CENTRAL', stampId: 'rugby_central' },
+    { x: 55, y: 66, targetMap: 'rugby_central', targetX: 16, targetY: 19, targetDir: 'up', label: 'RUGBY CENTRAL', stampId: 'rugby_central' }
   );
 
-  // --- MARKET PLACE FRAMING BUILDINGS ---
+  // --- NORTH STREET: THE COURTHOUSE (23 North St — exact OSM spot near Evreux Way!) ---
+  placeBuilding({
+    id: 'courthouse_ext',
+    spriteKey: 'shop_pub_tudor',
+    x: 69, y: 39, w: 6, h: 5,
+    doorX: 71,
+    signText: 'THE COURTHOUSE', signBg: '#1e293b', signFg: '#fde047',
+    targetMap: 'the_courthouse', targetSpawnX: 7, targetSpawnY: 9, stampId: 'the_courthouse',
+    extraHeadroomPx: 28
+  });
+  clearRect(67, 44, 76, 45, 'cobble', true);
+
+  // --- MARKET PLACE: THE CROWN & MOLINO COFFEE ---
   placeBuilding({
     id: 'the_crown_ext',
     spriteKey: 'shop_pub_tudor',
-    x: 94, y: 72, w: 7, h: 6,
-    doorX: 97,
+    x: 69, y: 78, w: 7, h: 6,
+    doorX: 72,
     signText: 'THE CROWN', signBg: '#7f1d1d', signFg: '#fde047',
     targetMap: 'the_crown', targetSpawnX: 7, targetSpawnY: 9, stampId: 'the_crown',
     groundUnder: 'cobble_warm', extraHeadroomPx: 26
@@ -539,95 +573,57 @@ export function buildOverworld(): GameMap {
   placeBuilding({
     id: 'molino_ext',
     spriteKey: 'shop_cafe_bistro',
-    x: 112, y: 78, w: 6, h: 4,
-    doorX: 115,
+    x: 81, y: 84, w: 6, h: 4,
+    doorX: 84,
     signText: 'MOLINO COFFEE', signBg: '#78350f', signFg: '#fef3c7',
     targetMap: 'molino_coffee', targetSpawnX: 6, targetSpawnY: 8, stampId: 'molino_coffee',
     groundUnder: 'cobble_warm', extraHeadroomPx: 54
   });
 
-  // --- NORTH STREET WEST SHOPS ---
+  // --- NORTH-SOUTH REGENT STREET: SASS & BACCO LOUNGE (Exact OSM spots!) ---
   placeBuilding({
-    id: 'north_st_barber_ext',
-    spriteKey: 'shop_bookshop',
-    x: 95, y: 46, w: 7, h: 5,
-    doorX: 98,
-    signText: 'NORTH ST BARBERS', signBg: '#1e3a8a', signFg: '#f8fafc',
-    extraHeadroomPx: 28
-  });
-  clearRect(94, 51, 102, 52, 'cobble', true);
-  inspectables.push({
-    x: 98, y: 50, title: 'North Street Barbers & Newsagent',
-    lines: ['A bustling traditional barbershop halfway up North Street with a classic red-and-white pole!']
-  });
-
-  placeBuilding({
-    id: 'greek_zante_ext',
-    spriteKey: 'shop_cafe_bistro',
-    x: 95, y: 58, w: 7, h: 5,
-    doorX: 98,
-    signText: 'GREEK ZANTE', signBg: '#0369a1', signFg: '#fef9c3',
-    extraHeadroomPx: 38
-  });
-  clearRect(94, 63, 102, 64, 'cobble', true);
-  inspectables.push({
-    x: 98, y: 62, title: 'Greek Zante Taverna (North St)',
-    lines: ['Mouth-watering aromas of grilled souvlaki and warm flatbread drift onto North Street!']
-  });
-
-  // --- NORTH STREET & BANK STREET (INDEPENDENT QUARTER!) ---
-  placeBuilding({
-    id: 'courthouse_ext',
-    spriteKey: 'shop_pub_tudor',
-    x: 109, y: 44, w: 6, h: 5,
-    doorX: 111,
-    signText: 'THE COURTHOUSE', signBg: '#1e293b', signFg: '#fde047',
-    targetMap: 'the_courthouse', targetSpawnX: 7, targetSpawnY: 9, stampId: 'the_courthouse',
-    extraHeadroomPx: 28
-  });
-
-  placeBuilding({
-    id: 'wild_and_free_ext',
+    id: 'sass_ext',
     spriteKey: 'shop_boutique',
-    x: 117, y: 44, w: 6, h: 5,
-    doorX: 120,
-    signText: 'WILD & FREE', signBg: '#15803d', signFg: '#fef9c3',
-    targetMap: 'wild_and_free', targetSpawnX: 6, targetSpawnY: 8, stampId: 'wild_and_free',
-    extraHeadroomPx: 32
+    x: 87, y: 50, w: 7, h: 5,
+    doorX: 90,
+    signText: 'SASS GIFTS', signBg: '#0f766e', signFg: '#fef9c3',
+    targetMap: 'sass_boutique', targetSpawnX: 6, targetSpawnY: 8, stampId: 'sass_boutique',
+    extraHeadroomPx: 36
   });
+  clearRect(86, 55, 95, 56, 'cobble_warm', true);
 
   placeBuilding({
-    id: 'carvells_ext',
-    spriteKey: 'shop_bookshop',
-    x: 125, y: 44, w: 7, h: 5,
-    doorX: 128,
-    signText: 'CARVELLS', signBg: '#1d4ed8', signFg: '#ffffff',
-    extraHeadroomPx: 32
-  });
-  inspectables.push({
-    x: 128, y: 48, title: 'Carvells Electrical (Bank St)',
-    lines: ['A classic Rugby Independent Quarter shopfront! Window display full of vintage radios & appliances.']
-  });
-
-  placeBuilding({
-    id: 'terracotta_ext',
+    id: 'bacco_lounge_ext',
     spriteKey: 'shop_cafe_bistro',
-    x: 134, y: 44, w: 7, h: 5,
-    doorX: 137,
-    signText: 'TERRACOTTA', signBg: '#9a3412', signFg: '#fef3c7',
+    x: 87, y: 60, w: 8, h: 5,
+    doorX: 91,
+    signText: 'BACCO LOUNGE', signBg: '#581c87', signFg: '#fef08a',
+    targetMap: 'bacco_lounge', targetSpawnX: 7, targetSpawnY: 9, stampId: 'bacco_lounge',
+    extraHeadroomPx: 46
+  });
+  clearRect(86, 65, 95, 66, 'cobble_warm', true);
+
+  // Decorative Chestnut Field / Regent St Café
+  placeBuilding({
+    id: 'prezzo_ext',
+    spriteKey: 'shop_cafe_bistro',
+    x: 87, y: 72, w: 7, h: 5,
+    doorX: 90,
+    signText: "NEV'S KITCHEN", signBg: '#991b1b', signFg: '#fef3c7',
     extraHeadroomPx: 38
   });
+  clearRect(86, 77, 95, 78, 'cobble_warm', true);
   inspectables.push({
-    x: 137, y: 48, title: 'Terracotta Kitchen (Bank St)',
-    lines: ['Cozy Bank Street independent eatery glowing with terracotta lanterns and potted olive trees!']
+    x: 90, y: 76, title: "Nev's Kitchen (Regent Street)",
+    lines: ['A beloved Regent Street independent dining spot just north of Market Place!']
   });
 
-  // --- HENRY STREET: RUGBY THEATRE & STELLA CRAFTS ---
+  // --- EAST-WEST HENRY STREET: RUGBY THEATRE & STELLA CRAFTS (Exact OSM spot!) ---
   placeBuilding({
     id: 'rugby_theatre_ext',
     spriteKey: 'shop_theatre',
-    x: 156, y: 44, w: 10, h: 6,
-    doorX: 161,
+    x: 103, y: 47, w: 10, h: 6,
+    doorX: 108,
     signText: 'RUGBY THEATRE', signBg: '#881337', signFg: '#fde047',
     targetMap: 'rugby_theatre', targetSpawnX: 8, targetSpawnY: 11, stampId: 'rugby_theatre',
     extraHeadroomPx: 36
@@ -636,365 +632,315 @@ export function buildOverworld(): GameMap {
   placeBuilding({
     id: 'stella_ext',
     spriteKey: 'shop_boutique',
-    x: 168, y: 45, w: 6, h: 5,
-    doorX: 171,
+    x: 115, y: 48, w: 6, h: 5,
+    doorX: 118,
     signText: 'STELLA CRAFTS', signBg: '#0f766e', signFg: '#fef9c3',
     extraHeadroomPx: 30
   });
   inspectables.push({
-    x: 171, y: 49, title: 'Stella Interiors & Crafts (Henry St)',
+    x: 118, y: 52, title: 'Stella Interiors & Crafts (Henry St)',
     lines: ['Handmade Warwickshire ceramics, textiles, and framed prints of Rugby Clock Tower!']
   });
 
-  // --- REGENT STREET (FULL 77-TILE INDEPENDENT QUARTER AVENUE!) ---
+  // --- EAST-WEST BANK STREET: WILD & FREE, CARVELLS & TERRACOTTA (Exact OSM spot!) ---
   placeBuilding({
-    id: 'bacco_lounge_ext',
-    spriteKey: 'shop_cafe_bistro',
-    x: 110, y: 64, w: 8, h: 5,
-    doorX: 114,
-    signText: 'BACCO LOUNGE', signBg: '#581c87', signFg: '#fef08a',
-    targetMap: 'bacco_lounge', targetSpawnX: 7, targetSpawnY: 9, stampId: 'bacco_lounge',
-    extraHeadroomPx: 46
+    id: 'wild_and_free_ext',
+    spriteKey: 'shop_boutique',
+    x: 101, y: 63, w: 6, h: 5,
+    doorX: 104,
+    signText: 'WILD & FREE', signBg: '#15803d', signFg: '#fef9c3',
+    targetMap: 'wild_and_free', targetSpawnX: 6, targetSpawnY: 8, stampId: 'wild_and_free',
+    extraHeadroomPx: 32
   });
 
   placeBuilding({
-    id: 'gray_opticians_ext',
+    id: 'carvells_ext',
     spriteKey: 'shop_bookshop',
-    x: 121, y: 64, w: 7, h: 5,
-    doorX: 124,
-    signText: 'GRAY OPTICIANS', signBg: '#1e293b', signFg: '#e2e8f0',
-    extraHeadroomPx: 30
+    x: 109, y: 63, w: 7, h: 5,
+    doorX: 112,
+    signText: 'CARVELLS', signBg: '#1d4ed8', signFg: '#ffffff',
+    extraHeadroomPx: 32
   });
   inspectables.push({
-    x: 124, y: 68, title: 'Gray Opticians (Regent Street)',
-    lines: ['Independent Regent Street opticians with crisp brass-framed spectacles in the bow window!']
+    x: 112, y: 67, title: 'Carvells Electrical (Bank St)',
+    lines: ['A classic Rugby Independent Quarter shopfront on Bank Street!']
   });
 
+  placeBuilding({
+    id: 'terracotta_ext',
+    spriteKey: 'shop_cafe_bistro',
+    x: 118, y: 63, w: 6, h: 5,
+    doorX: 121,
+    signText: 'TERRACOTTA', signBg: '#9a3412', signFg: '#fef3c7',
+    extraHeadroomPx: 38
+  });
+  inspectables.push({
+    x: 121, y: 67, title: 'Terracotta Kitchen (Bank St)',
+    lines: ['Cozy Bank Street independent eatery glowing with terracotta lanterns!']
+  });
+
+  // --- EAST-WEST CASTLE STREET: THE RUPERT BROOKE (Exact OSM spot: x=113, y=76!) ---
   placeBuilding({
     id: 'rupert_brooke_ext',
     spriteKey: 'shop_theatre',
-    x: 132, y: 64, w: 8, h: 5,
-    doorX: 136,
+    x: 113, y: 76, w: 8, h: 5,
+    doorX: 117,
     signText: 'THE RUPERT BROOKE', signBg: '#1e3a8a', signFg: '#f8fafc',
     targetMap: 'rupert_brooke', targetSpawnX: 7, targetSpawnY: 9, stampId: 'rupert_brooke',
     extraHeadroomPx: 38
   });
 
   placeBuilding({
-    id: 'prezzo_ext',
-    spriteKey: 'shop_cafe_bistro',
-    x: 143, y: 64, w: 7, h: 5,
-    doorX: 146,
-    signText: "NEV'S KITCHEN", signBg: '#991b1b', signFg: '#fef3c7',
-    extraHeadroomPx: 38
+    id: 'gray_opticians_ext',
+    spriteKey: 'shop_bookshop',
+    x: 102, y: 76, w: 7, h: 5,
+    doorX: 105,
+    signText: 'GRAY OPTICIANS', signBg: '#1e293b', signFg: '#e2e8f0',
+    extraHeadroomPx: 30
   });
   inspectables.push({
-    x: 146, y: 68, title: "Nev's Kitchen & Regent Dining",
-    lines: ['A beloved Regent Street dining spot — outdoor café tables line the warm cobbled walkway!']
+    x: 105, y: 80, title: 'Gray Opticians (Castle St / Regent St)',
+    lines: ['Independent opticians right at the corner of Regent Street & Castle Street!']
   });
 
-  placeBuilding({
-    id: 'sass_ext',
-    spriteKey: 'shop_boutique',
-    x: 154, y: 64, w: 7, h: 5,
-    doorX: 157,
-    signText: 'SASS GIFTS', signBg: '#0f766e', signFg: '#fef9c3',
-    targetMap: 'sass_boutique', targetSpawnX: 6, targetSpawnY: 8, stampId: 'sass_boutique',
-    extraHeadroomPx: 36
-  });
-
-  placeBuilding({
-    id: 'regent_wine_ext',
-    spriteKey: 'shop_pub_tudor',
-    x: 164, y: 64, w: 7, h: 5,
-    doorX: 167,
-    signText: 'REGENT WINE BAR', signBg: '#7c2d12', signFg: '#fde047',
-    extraHeadroomPx: 26
-  });
-  inspectables.push({
-    x: 167, y: 68, title: 'Regent Street Wine Bar',
-    lines: ['Standing right near the eastern end of Regent Street where it meets Clifton Road!']
-  });
-
-  // --- CHURCHSIDE ARCADE & REVEL BAKERY (North of Church Street) ---
+  // --- CHURCH STREET NORTH SIDE: CHURCHSIDE ARCADE & REVEL BAKERY ---
   placeBuilding({
     id: 'churchside_ext',
     spriteKey: 'shop_theatre',
-    x: 122, y: 85, w: 12, h: 6,
-    doorX: 128,
+    x: 102, y: 87, w: 12, h: 6,
+    doorX: 108,
     signText: 'CHURCHSIDE ARCADE', signBg: '#92400e', signFg: '#fef3c7',
     extraHeadroomPx: 40
   });
   inspectables.push({
-    x: 128, y: 90, title: 'Churchside Arcade (La Casa Loco & Independents)',
-    lines: ['A charming arcade overlooking St Andrew’s Churchyard, packed with Warwickshire independents!']
+    x: 108, y: 92, title: 'Churchside Arcade (Church St)',
+    lines: ['Overlooking St Andrew’s Parish Church and St Andrew’s Gardens!']
   });
 
   placeBuilding({
     id: 'revel_bakery_ext',
     spriteKey: 'shop_cafe_bistro',
-    x: 136, y: 85, w: 7, h: 6,
-    doorX: 139,
+    x: 116, y: 87, w: 7, h: 6,
+    doorX: 119,
     signText: 'REVEL BAKERY', signBg: '#b45309', signFg: '#fef9c3',
     extraHeadroomPx: 40
   });
   inspectables.push({
-    x: 139, y: 90, title: 'The Revel Bakery (Church Street)',
-    lines: ['Warm crusty Warwickshire sourdough loaves and flaky cinnamon buns cooling in the window!']
+    x: 119, y: 92, title: 'The Revel Bakery (Church St)',
+    lines: ['Warm crusty Warwickshire sourdough loaves cooling right across from St Andrew’s Gardens!']
   });
 
-  // --- ST ANDREW'S PARISH CHURCH & GRAND CHURCHYARD (x=130..172, y=98..134) ---
-  fillG(130, 98, 172, 134, 'grass', false, true);
-  for (let x = 130; x <= 172; x++) {
-    if (x >= 146 && x <= 149) continue; // North Lychgate & South Whitehall Path Gate!
+  // --- ST ANDREW'S PARISH CHURCH (Exact OSM spot: immediately SE of Market Place on Church St!) ---
+  fillG(91, 98, 107, 113, 'grass', false, true);
+  for (let x = 91; x <= 107; x++) {
+    if (x >= 97 && x <= 100) continue; // North Lychgate & South Path
     putO(x, 98, 'fence_iron');
-    putO(x, 134, 'fence_iron');
+    putO(x, 113, 'fence_iron');
   }
-  for (let y = 98; y <= 134; y++) {
-    if (y >= 114 && y <= 116) continue; // West Gate to Little Church St & East Gate to Clifton Rd!
-    putO(130, y, 'fence_iron');
-    putO(172, y, 'fence_iron');
+  for (let y = 98; y <= 113; y++) {
+    if (y >= 107 && y <= 110) continue; // West Gate to Little Church St & East Gate aligned with St Andrew's Gardens!
+    putO(91, y, 'fence_iron');
+    putO(107, y, 'fence_iron');
   }
-  clearRect(146, 97, 149, 145, 'cobble', true);
-  clearRect(125, 114, 183, 116, 'cobble', true);
+  clearRect(97, 98, 100, 113, 'cobble', true);
+  clearRect(91, 107, 107, 110, 'cobble', true);
   placeBuilding({
     id: 'st_andrews_ext',
     spriteKey: 'st_andrews_church',
-    x: 141, y: 103, w: 13, h: 7,
-    doorX: 147,
+    x: 92, y: 99, w: 13, h: 7,
+    doorX: 98,
     signText: "ST ANDREW'S CHURCH", signBg: '#334155', signFg: '#fef08a',
     targetMap: 'st_andrews', targetSpawnX: 8, targetSpawnY: 12, stampId: 'st_andrews',
     groundUnder: 'grass', extraHeadroomPx: 165
   });
-  for (const [gx, gy] of [
-    [134, 102], [134, 107], [136, 121], [140, 125], [154, 121], [158, 125],
-    [160, 104], [166, 108], [162, 123], [168, 128]
-  ]) {
-    putO(gx, gy, 'gravestone');
-  }
-  for (const [tx, ty] of [[133, 100], [169, 100], [133, 131], [169, 131], [157, 101], [166, 120]]) {
-    putO(tx, ty, 'tree_oak');
-  }
+  for (const [gx, gy] of [[93, 110], [95, 111], [102, 110], [105, 111]]) putO(gx, gy, 'gravestone');
+  putO(105, 100, 'tree_oak');
 
-  // --- LITTLE CHURCH STREET: THE MERCHANTS INN & BELL TEAROOM ---
+  // --- ST ANDREW'S GARDENS (Exact OSM green park east of St Andrew's Church along Church St!) ---
+  fillG(111, 99, 149, 121, 'grass', false, true);
+  for (let x = 111; x <= 149; x++) {
+    if (x >= 128 && x <= 131) continue; // North & South Garden Gates
+    putO(x, 99, 'fence_iron');
+    putO(x, 121, 'fence_iron');
+  }
+  for (let y = 99; y <= 121; y++) {
+    if (y >= 107 && y <= 110) continue; // West & East Gates aligned with Churchyard & Church Walk!
+    putO(111, y, 'fence_iron');
+    putO(149, y, 'fence_iron');
+  }
+  clearRect(128, 99, 131, 121, 'cobble_warm', true);
+  clearRect(111, 107, 149, 110, 'cobble_warm', true);
+  for (let x = 115; x <= 145; x += 6) {
+    if (ground[103][x] === 'grass') ground[103][x] = 'grass_flower';
+    if (ground[116][x] === 'grass') ground[116][x] = 'grass_flower';
+  }
+  for (const [tx, ty] of [[114, 102], [122, 104], [137, 103], [145, 105], [116, 116], [142, 117]]) putO(tx, ty, 'tree_oak');
+  putO(126, 106, 'bench');
+  putO(134, 112, 'bench');
+  signs.push({ x: 126, y: 98, w: 8, text: "ST ANDREW'S GARDENS", bg: '#15803d', fg: '#fef9c3' });
+
+  // --- LITTLE CHURCH STREET: THE MERCHANTS INN (Exact OSM spot: south of St Andrew's!) ---
   placeBuilding({
     id: 'merchants_inn_ext',
     spriteKey: 'shop_pub_tudor',
-    x: 115, y: 108, w: 6, h: 6,
-    doorX: 118,
+    x: 92, y: 118, w: 6, h: 6,
+    doorX: 95,
     signText: 'MERCHANTS INN', signBg: '#7f1d1d', signFg: '#fef3c7',
     targetMap: 'merchants_inn', targetSpawnX: 7, targetSpawnY: 9, stampId: 'merchants_inn',
     extraHeadroomPx: 26
   });
-  clearRect(115, 114, 122, 115, 'cobble', true);
+  clearRect(91, 124, 98, 125, 'cobble', true);
 
-  placeBuilding({
-    id: 'church_tearoom_ext',
-    spriteKey: 'shop_cafe_bistro',
-    x: 115, y: 124, w: 6, h: 5,
-    doorX: 118,
-    signText: 'BELL TEAROOM', signBg: '#166534', signFg: '#fef9c3',
-    extraHeadroomPx: 36
-  });
-  clearRect(115, 129, 122, 130, 'cobble', true);
-  inspectables.push({
-    x: 118, y: 128, title: 'Little Church Street Tearoom',
-    lines: ['Quiet cream teas beneath the chimes of St Andrew’s Parish Church bells!']
-  });
-
-  // --- HIGH STREET SHOPS (54 TILES LONG!) ---
-  placeBuilding({
-    id: 'hunts_bookshop_ext',
-    spriteKey: 'shop_bookshop',
-    x: 91, y: 98, w: 6, h: 6,
-    doorX: 94,
-    signText: "HUNT'S BOOKSHOP", signBg: '#1e3a8a', signFg: '#fef08a',
-    targetMap: 'hunts_bookshop', targetSpawnX: 7, targetSpawnY: 9, stampId: 'hunts_bookshop',
-    extraHeadroomPx: 26
-  });
-  clearRect(91, 104, 98, 105, 'cobble_warm', true);
-
-  placeBuilding({
-    id: 'high_st_florist_ext',
-    spriteKey: 'shop_boutique',
-    x: 91, y: 117, w: 6, h: 5,
-    doorX: 94,
-    signText: 'AVON FLORIST', signBg: '#15803d', signFg: '#fef9c3',
-    extraHeadroomPx: 28
-  });
-  clearRect(91, 122, 98, 123, 'cobble_warm', true);
-  inspectables.push({
-    x: 94, y: 121, title: 'Avon Valley Florist (High St)',
-    lines: ['Buckets of bright Warwickshire sunflowers, roses, and lavender brighten High Street!']
-  });
-
-  placeBuilding({
-    id: 'golden_lion_ext',
-    spriteKey: 'shop_theatre',
-    x: 91, y: 132, w: 6, h: 5,
-    doorX: 94,
-    signText: 'HIGH ST ARCADE', signBg: '#92400e', signFg: '#fef3c7',
-    extraHeadroomPx: 30
-  });
-  clearRect(91, 137, 98, 138, 'cobble_warm', true);
-  inspectables.push({
-    x: 94, y: 136, title: 'Lower High Street Arcade',
-    lines: ['Historic Victorian brickwork marking the southern entrance to High Street near Lawrence Sheriff St!']
-  });
-
-  // East side of High St
-  placeBuilding({
-    id: 'cafe_vin_cinq_ext',
-    spriteKey: 'shop_cafe_bistro',
-    x: 104, y: 96, w: 5, h: 6,
-    doorX: 106,
-    signText: 'CAFÉ VIN CINQ', signBg: '#991b1b', signFg: '#ffffff',
-    targetMap: 'cafe_vin_cinq', targetSpawnX: 7, targetSpawnY: 9, stampId: 'cafe_vin_cinq',
-    extraHeadroomPx: 32
-  });
-  clearRect(102, 102, 110, 103, 'cobble_warm', true);
-
-  placeBuilding({
-    id: 'rare_finds_ext',
-    spriteKey: 'shop_boutique',
-    x: 104, y: 112, w: 5, h: 6,
-    doorX: 106,
-    signText: 'RARE FINDS', signBg: '#6b21a8', signFg: '#fef08a',
-    targetMap: 'rare_finds', targetSpawnX: 6, targetSpawnY: 8, stampId: 'rare_finds',
-    extraHeadroomPx: 22
-  });
-  clearRect(102, 118, 110, 119, 'cobble_warm', true);
-
-  placeBuilding({
-    id: 'rugby_vinyl_ext',
-    spriteKey: 'shop_bookshop',
-    x: 104, y: 128, w: 5, h: 5,
-    doorX: 106,
-    signText: 'RUGBY VINYL', signBg: '#312e81', signFg: '#fde047',
-    extraHeadroomPx: 26
-  });
-  clearRect(102, 133, 110, 134, 'cobble_warm', true);
-  inspectables.push({
-    x: 106, y: 132, title: 'Rugby Vinyl & Records (High St)',
-    lines: ['Crates of classic British indie records and Warwickshire punk LPs spin behind the glass!']
-  });
-
-  // --- SHEEP STREET SHOPS (66 TILES LONG!) ---
-  placeBuilding({
-    id: 'the_bull_ext',
-    spriteKey: 'shop_pub_tudor',
-    x: 63, y: 88, w: 6, h: 6,
-    doorX: 66,
-    signText: 'THE BULL', signBg: '#7f1d1d', signFg: '#fde047',
-    targetMap: 'the_bull', targetSpawnX: 7, targetSpawnY: 9, stampId: 'the_bull',
-    extraHeadroomPx: 26
-  });
-  clearRect(63, 94, 70, 95, 'cobble_warm', true);
-
-  placeBuilding({
-    id: 'rama_thai_ext',
-    spriteKey: 'shop_cafe_bistro',
-    x: 63, y: 108, w: 6, h: 5,
-    doorX: 66,
-    signText: 'DAVI DELI', signBg: '#b91c1c', signFg: '#fef3c7',
-    extraHeadroomPx: 36
-  });
-  clearRect(63, 113, 70, 114, 'cobble_warm', true);
-  inspectables.push({
-    x: 66, y: 112, title: 'Davi Deli & Rama Thai (Sheep St)',
-    lines: ['Sheep Street’s international foodie stretch — artisan cheeses, fresh olives, and fragrant curry!']
-  });
-
-  placeBuilding({
-    id: 'plant_me_ext',
-    spriteKey: 'shop_boutique',
-    x: 63, y: 130, w: 6, h: 5,
-    doorX: 66,
-    signText: 'PLANT ME', signBg: '#166534', signFg: '#fef9c3',
-    extraHeadroomPx: 28
-  });
-  clearRect(63, 135, 70, 136, 'cobble_warm', true);
-  inspectables.push({
-    x: 66, y: 134, title: 'Plant Me & Bar 29 (Lower Sheep St)',
-    lines: ['Trailing monstera vines and ceramic terrariums fill every shelf of this independent Sheep St shop!']
-  });
-
-  // East side of Sheep St
-  placeBuilding({
-    id: 'sheep_cobblers_ext',
-    spriteKey: 'shop_bookshop',
-    x: 76, y: 92, w: 6, h: 6,
-    doorX: 79,
-    signText: 'COBBLERS', signBg: '#9a3412', signFg: '#fef3c7',
-    targetMap: 'sheep_cobblers', targetSpawnX: 6, targetSpawnY: 8, stampId: 'sheep_cobblers',
-    extraHeadroomPx: 20
-  });
-  clearRect(74, 98, 82, 99, 'cobble_warm', true);
-
+  // --- HIGH STREET & SHEEP STREET SHOPS (Exact OSM locations!) ---
   placeBuilding({
     id: 'the_hideout_ext',
     spriteKey: 'shop_cafe_bistro',
-    x: 76, y: 118, w: 6, h: 5,
-    doorX: 79,
+    x: 66, y: 94, w: 6, h: 5,
+    doorX: 69,
     signText: 'THE HIDEOUT', signBg: '#166534', signFg: '#fef9c3',
     targetMap: 'the_hideout', targetSpawnX: 6, targetSpawnY: 8, stampId: 'the_hideout',
     extraHeadroomPx: 42
   });
-  clearRect(74, 123, 82, 124, 'cobble_warm', true);
+  clearRect(63, 99, 73, 100, 'cobble_warm', true);
 
-  // --- CHAPEL STREET INDEPENDENT CAFE ---
   placeBuilding({
-    id: 'chapel_roasters_ext',
-    spriteKey: 'shop_cafe_bistro',
-    x: 42, y: 71, w: 7, h: 5,
-    doorX: 45,
-    signText: 'CHAPEL ROASTERS', signBg: '#0f766e', signFg: '#fef9c3',
-    extraHeadroomPx: 38
+    id: 'sheep_cobblers_ext',
+    spriteKey: 'shop_bookshop',
+    x: 66, y: 104, w: 6, h: 6,
+    doorX: 69,
+    signText: 'COBBLERS', signBg: '#9a3412', signFg: '#fef3c7',
+    targetMap: 'sheep_cobblers', targetSpawnX: 6, targetSpawnY: 8, stampId: 'sheep_cobblers',
+    extraHeadroomPx: 20
   });
-  clearRect(41, 76, 50, 77, 'cobble', true);
+  clearRect(63, 110, 73, 111, 'cobble_warm', true);
+
+  placeBuilding({
+    id: 'the_bull_ext',
+    spriteKey: 'shop_pub_tudor',
+    x: 53, y: 112, w: 6, h: 6,
+    doorX: 56,
+    signText: 'THE BULL', signBg: '#7f1d1d', signFg: '#fde047',
+    targetMap: 'the_bull', targetSpawnX: 7, targetSpawnY: 9, stampId: 'the_bull',
+    extraHeadroomPx: 26
+  });
+  clearRect(52, 118, 59, 119, 'cobble_warm', true);
+
+  placeBuilding({
+    id: 'hunts_bookshop_ext',
+    spriteKey: 'shop_bookshop',
+    x: 79, y: 110, w: 6, h: 6,
+    doorX: 82,
+    signText: "HUNT'S BOOKSHOP", signBg: '#1e3a8a', signFg: '#fef08a',
+    targetMap: 'hunts_bookshop', targetSpawnX: 7, targetSpawnY: 9, stampId: 'hunts_bookshop',
+    extraHeadroomPx: 26
+  });
+  clearRect(77, 116, 86, 117, 'cobble_warm', true);
+
+  placeBuilding({
+    id: 'rare_finds_ext',
+    spriteKey: 'shop_boutique',
+    x: 79, y: 126, w: 6, h: 6,
+    doorX: 82,
+    signText: 'RARE FINDS', signBg: '#6b21a8', signFg: '#fef08a',
+    targetMap: 'rare_finds', targetSpawnX: 6, targetSpawnY: 8, stampId: 'rare_finds',
+    extraHeadroomPx: 22
+  });
+  clearRect(77, 132, 86, 133, 'cobble_warm', true);
+
+  placeBuilding({
+    id: 'cafe_vin_cinq_ext',
+    spriteKey: 'shop_cafe_bistro',
+    x: 66, y: 132, w: 6, h: 6,
+    doorX: 69,
+    signText: 'CAFÉ VIN CINQ', signBg: '#991b1b', signFg: '#ffffff',
+    targetMap: 'cafe_vin_cinq', targetSpawnX: 7, targetSpawnY: 9, stampId: 'cafe_vin_cinq',
+    extraHeadroomPx: 32
+  });
+  clearRect(63, 138, 73, 139, 'cobble_warm', true);
+
+  // Decorative Sheep St & High St Independents
+  placeBuilding({
+    id: 'plant_me_ext',
+    spriteKey: 'shop_boutique',
+    x: 53, y: 98, w: 6, h: 5,
+    doorX: 56,
+    signText: 'PLANT ME', signBg: '#166534', signFg: '#fef9c3',
+    extraHeadroomPx: 28
+  });
+  clearRect(52, 103, 59, 104, 'cobble_warm', true);
   inspectables.push({
-    x: 45, y: 75, title: 'Chapel Street Coffee Roasters',
-    lines: ['Small-batch coffee beans roasting right on the corner of Chapel Street and Corporation Street!']
+    x: 56, y: 102, title: 'Plant Me (Sheep St)',
+    lines: ['Trailing vines and ceramic terrariums fill every shelf of this independent Sheep Street shop!']
   });
 
-  // --- LITTLE ELBOROW ST: RUGBY ART GALLERY, MUSEUM & LIBRARY ---
+  placeBuilding({
+    id: 'high_st_florist_ext',
+    spriteKey: 'shop_boutique',
+    x: 79, y: 99, w: 6, h: 5,
+    doorX: 82,
+    signText: 'AVON FLORIST', signBg: '#15803d', signFg: '#fef9c3',
+    extraHeadroomPx: 28
+  });
+  clearRect(77, 104, 86, 105, 'cobble_warm', true);
+  inspectables.push({
+    x: 82, y: 103, title: 'Avon Valley Florist (High St)',
+    lines: ['Buckets of bright Warwickshire sunflowers and lavender brighten upper High Street!']
+  });
+
+  // --- WEST CULTURAL QUARTER: ART GALLERY & WEBB ELLIS MUSEUM (Exact OSM positions east of Corporation St!) ---
   placeBuilding({
     id: 'art_gallery_ext',
     spriteKey: 'art_gallery_museum',
-    x: 41, y: 92, w: 13, h: 8,
-    doorX: 47,
+    x: 34, y: 102, w: 13, h: 8,
+    doorX: 40,
     signText: 'ART GALLERY & MUSEUM', signBg: '#312e81', signFg: '#fef08a',
     targetMap: 'art_gallery', targetSpawnX: 9, targetSpawnY: 11, stampId: 'art_gallery',
     extraHeadroomPx: 42
   });
-  putO(42, 101, 'planter');
-  putO(52, 101, 'planter');
-  putO(55, 101, 'phonebox');
+  putO(35, 111, 'planter');
+  putO(45, 111, 'planter');
+  putO(47, 111, 'phonebox');
 
-  // --- ST MATTHEW'S ST: WEBB ELLIS RUGBY FOOTBALL MUSEUM ---
   placeBuilding({
     id: 'webb_ellis_ext',
     spriteKey: 'shop_bookshop',
-    x: 42, y: 118, w: 11, h: 6,
-    doorX: 47,
+    x: 35, y: 127, w: 11, h: 6,
+    doorX: 40,
     signText: 'WEBB ELLIS MUSEUM', signBg: '#1e3a8a', signFg: '#fde047',
     targetMap: 'webb_ellis_museum', targetSpawnX: 8, targetSpawnY: 10, stampId: 'webb_ellis_museum',
     extraHeadroomPx: 44
   });
 
+  // --- LAWRENCE SHERIFF SCHOOL (Exact OSM landmark north of Hillmorton Rd, west of Whitehall Rd B5414!) ---
+  fillG(164, 128, 188, 146, 'grass', false, true);
+  placeBuilding({
+    id: 'lawrence_sheriff_school_ext',
+    spriteKey: 'rugby_school',
+    x: 171, y: 132, w: 10, h: 5,
+    doorX: 176,
+    signText: 'LAWRENCE SHERIFF SCHOOL', signBg: '#334155', signFg: '#fde047',
+    groundUnder: 'grass', extraHeadroomPx: 86
+  });
+  clearRect(174, 137, 178, 149, 'cobble', true);
+  inspectables.push({
+    x: 176, y: 136, title: 'Lawrence Sheriff School (Clifton Rd / Hillmorton Rd)',
+    lines: ['Rugby’s historic grammar school on Clifton Road & Whitehall Road, founded in 1878!']
+  });
+
   // =========================================================
-  // 8. SOUTH OF LAWRENCE SHERIFF ST: STATUE, RUGBY SCHOOL & THE CLOSE!
+  // 8. SOUTH OF LAWRENCE SHERIFF ST & HILLMORTON RD: STATUE, RUGBY SCHOOL, THE CLOSE & CALDECOTT'S PIECE!
   // =========================================================
-  fillG(33, 151, 183, h - 3, 'grass', false, false);
-  // Reserve school grounds & Close pitch before placing Dunchurch / Murray Rd houses
-  markReserved(60, 151, 172, h - 3);
-  clearRect(61, 152, 71, 160, 'cobble_warm', true);
-  heroProps.push({ id: 'webb_ellis_statue', kind: 'webb_ellis_statue', x: 65, y: 154, w: 2, h: 2 });
-  solid[155][65] = true;
-  solid[155][66] = true;
+  markReserved(34, 147, 92, h - 3);
+  markReserved(140, 155, 186, h - 3);
+
+  // William Webb Ellis Bronze Statue Plaza (Directly opposite Webb Ellis Museum across Lawrence Sheriff St!)
+  clearRect(36, 147, 45, 154, 'cobble_warm', true);
+  heroProps.push({ id: 'webb_ellis_statue', kind: 'webb_ellis_statue', x: 40, y: 149, w: 2, h: 2 });
+  solid[150][40] = true;
+  solid[150][41] = true;
   inspectables.push(
     {
-      x: 65, y: 155, title: 'William Webb Ellis Statue (1823)',
+      x: 40, y: 150, title: 'William Webb Ellis Statue (1823)',
       lines: [
         'A gleaming bronze statue of William Webb Ellis sprinting with the ball in his arms!',
         '"With a fine disregard for the rules of football, first took the ball in his arms and ran with it — A.D. 1823."'
@@ -1002,7 +948,7 @@ export function buildOverworld(): GameMap {
       plaqueId: 'webb_ellis'
     },
     {
-      x: 66, y: 155, title: 'William Webb Ellis Statue (1823)',
+      x: 41, y: 150, title: 'William Webb Ellis Statue (1823)',
       lines: [
         'A gleaming bronze statue of William Webb Ellis sprinting with the ball in his arms!',
         '"With a fine disregard for the rules of football, first took the ball in his arms and ran with it — A.D. 1823."'
@@ -1012,53 +958,53 @@ export function buildOverworld(): GameMap {
   );
 
   // Rugby School Gatehouse (Founded 1567)
-  clearRect(76, 151, 89, 160, 'cobble_warm', true);
+  clearRect(50, 147, 63, 156, 'cobble_warm', true);
   placeBuilding({
     id: 'rugby_school_ext',
     spriteKey: 'rugby_school',
-    x: 78, y: 152, w: 10, h: 5,
-    doorX: 83,
+    x: 52, y: 148, w: 10, h: 5,
+    doorX: 57,
     signText: 'RUGBY SCHOOL • 1567', signBg: '#1e3a8a', signFg: '#fde047',
     targetMap: 'rugby_school', targetSpawnX: 8, targetSpawnY: 11, stampId: 'rugby_school',
     groundUnder: 'cobble_warm', extraHeadroomPx: 92
   });
-  solid[156][82] = false;
+  solid[152][56] = false;
   warps.push({
-    x: 82, y: 156, targetMap: 'rugby_school', targetX: 8, targetY: 11, targetDir: 'up', label: 'RUGBY SCHOOL', stampId: 'rugby_school'
+    x: 56, y: 152, targetMap: 'rugby_school', targetX: 8, targetY: 11, targetDir: 'up', label: 'RUGBY SCHOOL', stampId: 'rugby_school'
   });
 
-  // THE CLOSE — Full-Scale Legendary Rugby Pitch! (x=96..148, y=154..170)
-  fillG(96, 154, 148, 170, 'pitch_grass', false, true);
-  for (let x = 97; x <= 147; x++) {
-    ground[154][x] = 'pitch_line_h';
-    ground[170][x] = 'pitch_line_h';
+  // THE CLOSE — Legendary Rugby Pitch (Exact OSM location: east of Dunchurch Rd, west of Barby Rd, south of Rugby School!)
+  fillG(40, 158, 88, 178, 'pitch_grass', false, true);
+  for (let x = 41; x <= 87; x++) {
+    ground[158][x] = 'pitch_line_h';
+    ground[178][x] = 'pitch_line_h';
   }
-  for (let y = 154; y <= 170; y++) {
-    ground[y][97] = 'pitch_line_v';
-    ground[y][122] = 'pitch_line_v';
-    ground[y][147] = 'pitch_line_v';
+  for (let y = 158; y <= 178; y++) {
+    ground[y][41] = 'pitch_line_v';
+    ground[y][64] = 'pitch_line_v';
+    ground[y][87] = 'pitch_line_v';
   }
-  ground[162][122] = 'pitch_center';
-  heroProps.push({ id: 'goal_west', kind: 'rugby_goalpost', x: 97, y: 160, w: 2, h: 3 });
-  heroProps.push({ id: 'goal_east', kind: 'rugby_goalpost', x: 146, y: 160, w: 2, h: 3 });
+  ground[168][64] = 'pitch_center';
+  heroProps.push({ id: 'goal_west', kind: 'rugby_goalpost', x: 41, y: 166, w: 2, h: 3 });
+  heroProps.push({ id: 'goal_east', kind: 'rugby_goalpost', x: 86, y: 166, w: 2, h: 3 });
 
-  // Eastern Close Wildflower Tall Grass (second wild critter habitat!)
-  fillG(152, 154, 170, 171, 'tall_grass', false, true);
-  for (const [tx, ty] of [[63, 166], [76, 168], [88, 168], [93, 158], [150, 162], [171, 158], [171, 168]]) {
-    putO(tx, ty, 'tree_oak');
-  }
+  // CALDECOTT'S PIECE (Exact OSM green meadow east of Horton Crescent & south of Hillmorton Rd — 2nd Wild Critter Habitat!)
+  fillG(142, 157, 184, 178, 'grass', false, true);
+  fillG(146, 160, 178, 175, 'tall_grass', false, true);
+  for (const [tx, ty] of [[144, 159], [181, 160], [145, 176], [181, 176], [36, 168], [90, 168]]) putO(tx, ty, 'tree_oak');
+  signs.push({ x: 158, y: 156, w: 8, text: "CALDECOTT'S PIECE", bg: '#15803d', fg: '#fef9c3' });
 
   // =========================================================
-  // 9. HERO LANDMARK: 1887 JUBILEE CLOCK TOWER & OUTDOOR MARKET!
+  // 9. 1887 JUBILEE CLOCK TOWER & OUTDOOR MARKET (Heart of Market Place!)
   // =========================================================
-  heroProps.push({ id: 'jubilee_clock_tower', kind: 'clock_tower', x: 103, y: 82, w: 4, h: 5 });
-  solid[85][104] = true;
-  solid[85][105] = true;
-  solid[86][104] = true;
-  solid[86][105] = true;
+  heroProps.push({ id: 'jubilee_clock_tower', kind: 'clock_tower', x: 74, y: 87, w: 4, h: 5 });
+  solid[90][75] = true;
+  solid[90][76] = true;
+  solid[91][75] = true;
+  solid[91][76] = true;
   inspectables.push(
     {
-      x: 104, y: 86, title: '1887 Jubilee Clock Tower',
+      x: 75, y: 91, title: '1887 Jubilee Clock Tower',
       lines: [
         'Erected in 1887 to celebrate Queen Victoria’s Golden Jubilee right in the heart of Market Place!',
         'Its four clock faces keep real-world time for everyone strolling through Rugby town centre.'
@@ -1066,7 +1012,7 @@ export function buildOverworld(): GameMap {
       plaqueId: 'clock_tower'
     },
     {
-      x: 105, y: 86, title: '1887 Jubilee Clock Tower',
+      x: 76, y: 91, title: '1887 Jubilee Clock Tower',
       lines: [
         'Erected in 1887 to celebrate Queen Victoria’s Golden Jubilee right in the heart of Market Place!',
         'Its four clock faces keep real-world time for everyone strolling through Rugby town centre.'
@@ -1074,274 +1020,183 @@ export function buildOverworld(): GameMap {
       plaqueId: 'clock_tower'
     }
   );
-
-  // Friday/Saturday Outdoor Market Stalls in Market Place!
-  putO(95, 84, 'stall_veg');
-  putO(96, 84, 'stall_veg');
-  putO(95, 87, 'stall_bakery');
-  putO(96, 87, 'stall_bakery');
-  putO(109, 85, 'stall_craft');
-  putO(110, 85, 'stall_craft');
-  putO(109, 88, 'stall_food');
-  putO(110, 88, 'stall_food');
+  putO(67, 88, 'stall_veg');
+  putO(68, 88, 'stall_veg');
+  putO(67, 91, 'stall_bakery');
+  putO(68, 91, 'stall_bakery');
+  putO(81, 90, 'stall_craft');
+  putO(82, 90, 'stall_craft');
+  putO(81, 93, 'stall_food');
+  putO(82, 93, 'stall_food');
 
   // =========================================================
-  // 10. FILL EVERY SINGLE STREET WITH REAL WARWICKSHIRE HOUSES!
-  // (Victorian Red-Brick Terraces, Georgian Townhouses & Edwardian Cottages!)
+  // 10. PACK EVERY REAL RUGBY STREET WITH WARWICKSHIRE HOUSES!
+  // (Exact OSM residential grids: Railway Terrace, Bath St, Murray Rd,
+  // Albert St, Regent St, Oliver St, Westway, Lawford Rd, Dunchurch Rd,
+  // Moultrie Rd, Elsee Rd, Horton Crescent, Sheep St, High St!)
   // =========================================================
 
-  // --- A. OLIVER STREET (West of NW Roundabout — classic Victorian terraces!) ---
-  for (const hx of [5, 11, 17]) {
-    tryPlaceHouse(hx, 26, 'house_victorian_terrace', 'grass', 'OLIVER STREET', 's');
-    tryPlaceHouse(hx, 38, hx === 17 ? 'house_edwardian_cottage' : 'house_victorian_terrace', 'grass', 'OLIVER STREET', 's');
+  // --- A. NORTH-WEST: NEWBOLD ROAD & OLIVER STREET ---
+  for (const hx of [4, 10, 16]) {
+    tryPlaceHouse(hx, 20, 'house_victorian_terrace', 'grass', 'OLIVER STREET');
+    tryPlaceHouse(hx, 32, hx === 16 ? 'house_edwardian_cottage' : 'house_victorian_terrace', 'grass', 'OLIVER STREET');
+  }
+  for (const hy of [4, 12, 18]) {
+    tryPlaceHouse(19, hy, hy === 12 ? 'house_edwardian_cottage' : 'house_victorian_terrace', 'grass', 'NEWBOLD ROAD');
+    tryPlaceHouse(33, hy, hy === 4 ? 'house_edwardian_cottage' : 'house_victorian_terrace', 'grass', 'NEWBOLD ROAD');
+    tryPlaceHouse(7, hy, 'house_edwardian_cottage', 'grass', 'NEWBOLD ROAD');
   }
 
-  // --- B. NEWBOLD ROAD (North of NW Roundabout — Edwardian cottages & terraces!) ---
-  for (const hy of [5, 13, 19]) {
-    tryPlaceHouse(20, hy, hy === 13 ? 'house_edwardian_cottage' : 'house_victorian_terrace', 'grass', 'NEWBOLD ROAD', 's');
-    tryPlaceHouse(34, hy, hy === 5 ? 'house_edwardian_cottage' : 'house_victorian_terrace', 'grass', 'NEWBOLD ROAD', 's');
+  // --- B. NORTH-EAST: PARK RD / HOLBROOK AVE / ALBERT SQ / RAILWAY TERRACE / BATH ST / MURRAY RD! ---
+  // North of Regent Place (East of Caldecott Park — Park Rd, Kew Rd, Holbrook Ave!)
+  for (const hy of [5, 13, 22]) {
+    for (const hx of [112, 119, 126, 133, 140, 146]) {
+      const k: HouseKind = (hx + hy) % 3 === 0 ? 'house_edwardian_cottage' : 'house_victorian_terrace';
+      tryPlaceHouse(hx, hy, k, 'grass', 'HOLBROOK AVENUE');
+    }
   }
-  for (const hy of [6, 15]) {
-    tryPlaceHouse(7, hy, 'house_edwardian_cottage', 'grass', 'NEWBOLD CRESCENT', 's');
+  // Iconic East Rugby Victorian Grid: Railway Terrace <-> Bath St <-> Murray Rd (Spring, Arnold, Charlotte, William Sts!)
+  for (const hy of [5, 13, 21, 36, 42, 52, 59, 70, 76, 86, 90, 100, 106]) {
+    tryPlaceHouse(159, hy, hy % 2 === 0 ? 'house_victorian_terrace' : 'house_georgian_townhouse', 'grass', 'RAILWAY TERRACE');
+    tryPlaceHouse(165, hy, 'house_victorian_terrace', 'grass', 'BATH STREET');
+    tryPlaceHouse(176, hy, 'house_victorian_terrace', 'grass', 'BATH STREET');
+    tryPlaceHouse(183, hy, hy % 3 === 0 ? 'house_edwardian_cottage' : 'house_victorian_terrace', 'grass', 'MURRAY ROAD');
   }
-
-  // --- C. RAILWAY TERRACE (North of NE Roundabout — iconic 1850s "Railway Villas"!) ---
-  for (const hy of [5, 13, 21]) {
-    tryPlaceHouse(176, hy, 'house_victorian_terrace', 'grass', 'RAILWAY TERRACE', 's');
-    tryPlaceHouse(191, hy, 'house_victorian_terrace', 'grass', 'RAILWAY TERRACE', 's');
-    tryPlaceHouse(198, hy, hy === 13 ? 'house_georgian_townhouse' : 'house_victorian_terrace', 'grass', 'RAILWAY TERRACE', 's');
-    tryPlaceHouse(205, hy, 'house_edwardian_cottage', 'grass', 'RAILWAY TERRACE', 's');
+  // East of Murray Road / Whitehall Rd / Earl St!
+  for (const hy of [6, 14, 22, 32, 42, 52, 62, 72, 82, 92, 101, 120, 128, 138, 160, 168, 174]) {
+    tryPlaceHouse(199, hy, hy % 3 === 0 ? 'house_edwardian_cottage' : 'house_victorian_terrace', 'grass', 'MURRAY ROAD');
+    tryPlaceHouse(210, hy, hy % 2 === 0 ? 'house_victorian_terrace' : 'house_edwardian_cottage', 'grass', 'GROSVENOR ROAD');
   }
   inspectables.push({
-    x: 194, y: 17, title: 'No. 14 Railway Terrace (1852)',
-    lines: ['Historic Victorian "Railway Villas" built in the 1850s for engineers of the London & Birmingham Railway!']
+    x: 162, y: 17, title: 'No. 14 Railway Terrace (1852)',
+    lines: ['Historic Victorian "Railway Villas" built right after Rugby Railway Station opened!']
   });
 
-  // --- D. CLIFTON ROAD EAST & MOULTRIE ROAD (Continuous Victorian terraced streets!) ---
-  for (const hx of [193, 199, 205]) {
-    tryPlaceHouse(hx, 26, 'house_victorian_terrace', 'grass', 'CLIFTON ROAD EAST', 's');
-    tryPlaceHouse(hx, 38, hx === 205 ? 'house_edwardian_cottage' : 'house_victorian_terrace', 'grass', 'CLIFTON ROAD EAST', 's');
-    tryPlaceHouse(hx, 86, 'house_victorian_terrace', 'grass', 'MOULTRIE ROAD', 's');
-    tryPlaceHouse(hx, 98, hx === 199 ? 'house_edwardian_cottage' : 'house_victorian_terrace', 'grass', 'MOULTRIE ROAD', 's');
+  // --- C. WEST OF CORPORATION ST (Westway, Bridget St, West Leyes, Plowman St, Lawford Rd, Dunchurch Rd!) ---
+  for (const hy of [40, 48, 55, 66, 74, 82, 89, 100, 108, 115, 126, 133]) {
+    tryPlaceHouse(18, hy, hy % 3 === 0 ? 'house_georgian_townhouse' : 'house_victorian_terrace', 'grass', 'CORPORATION STREET');
+    tryPlaceHouse(7, hy, hy % 2 === 0 ? 'house_edwardian_cottage' : 'house_victorian_terrace', 'grass', 'WESTWAY');
+  }
+  for (const hx of [4, 10, 16]) {
+    tryPlaceHouse(hx, 148, hx === 10 ? 'house_georgian_townhouse' : 'house_edwardian_cottage', 'grass', 'LAWFORD ROAD');
+  }
+  for (const hy of [157, 165, 173]) {
+    tryPlaceHouse(7, hy, 'house_edwardian_cottage', 'grass', 'DUNCHURCH ROAD');
+    tryPlaceHouse(18, hy, 'house_georgian_townhouse', 'grass', 'DUNCHURCH ROAD');
   }
 
-  // --- E. CLIFTON ROAD OUTER RESIDENTIAL CORRIDOR (East side of Clifton Rd!) ---
-  for (const hy of [46, 54, 68, 76, 106, 122, 130]) {
-    const k1: HouseKind = hy % 16 === 6 ? 'house_edwardian_cottage' : 'house_victorian_terrace';
-    const k2: HouseKind = hy % 12 === 2 ? 'house_georgian_townhouse' : 'house_victorian_terrace';
-    tryPlaceHouse(191, hy, k1, 'grass', 'CLIFTON ROAD', 's');
-    tryPlaceHouse(204, hy, k2, 'grass', 'CLIFTON TERRACE', 's');
+  // --- D. INDEPENDENT QUARTER TERRACES (Regent St, Albert St, Henry St, Bank St, Castle St, Gas St!) ---
+  // North of Henry St (between Regent Place & Henry St)
+  for (const hx of [76, 82, 88, 101, 108, 115, 129, 136, 143]) {
+    tryPlaceHouse(hx, 38, hx % 2 === 0 ? 'house_georgian_townhouse' : 'house_victorian_terrace', 'pavement', 'REGENT PLACE');
+  }
+  // Between North St & Regent St (Chestnut Field!)
+  for (const hy of [48, 57, 66]) {
+    tryPlaceHouse(70, hy, hy === 57 ? 'house_georgian_townhouse' : 'house_victorian_terrace', 'pavement', 'NORTH STREET');
+    tryPlaceHouse(78, hy, hy === 48 ? 'house_victorian_terrace' : 'house_georgian_townhouse', 'pavement', 'CHESTNUT FIELD');
+  }
+  // East of Albert St (between Albert St & Railway Terrace!)
+  for (const hy of [46, 58, 66, 74, 86]) {
+    tryPlaceHouse(129, hy, hy % 2 === 0 ? 'house_victorian_terrace' : 'house_georgian_townhouse', 'pavement', 'ALBERT STREET');
+    tryPlaceHouse(136, hy, 'house_victorian_terrace', 'pavement', 'ALBERT STREET');
+    tryPlaceHouse(144, hy, hy % 3 === 0 ? 'house_edwardian_cottage' : 'house_victorian_terrace', 'pavement', 'RAILWAY TERRACE');
+  }
+  // Between Henry St & Bank St
+  for (const hx of [101, 108, 116]) {
+    tryPlaceHouse(hx, 57, hx === 108 ? 'house_georgian_townhouse' : 'house_victorian_terrace', 'pavement', 'HENRY STREET');
   }
 
-  // --- F. LOWER HILLMORTON ROAD & MURRAY ROAD (SE Residential Quarter!) ---
-  for (const hx of [193, 199, 205]) {
-    tryPlaceHouse(hx, 140, 'house_victorian_terrace', 'grass', 'LOWER HILLMORTON RD', 's');
-    tryPlaceHouse(hx, 152, hx === 199 ? 'house_edwardian_cottage' : 'house_victorian_terrace', 'grass', 'LOWER HILLMORTON RD', 's');
+  // --- E. SOUTHEAST RESIDENTIAL STREETS (Elsee Rd, Moultrie Rd, Church Walk, Hillmorton Rd, Horton Crescent!) ---
+  // South of Elsee Rd (between Church Walk & Moultrie Rd!)
+  for (const hy of [128, 136, 143]) {
+    for (const hx of [112, 119, 126, 133, 140, 147]) {
+      const k: HouseKind = (hx + hy) % 3 === 0 ? 'house_georgian_townhouse' : (hx + hy) % 2 === 0 ? 'house_edwardian_cottage' : 'house_victorian_terrace';
+      tryPlaceHouse(hx, hy, k, 'pavement', 'ELSEE ROAD');
+    }
   }
-  for (const hy of [156, 164, 171]) {
-    tryPlaceHouse(176, hy, hy === 164 ? 'house_edwardian_cottage' : 'house_victorian_terrace', 'grass', 'MURRAY ROAD', 's');
-    tryPlaceHouse(191, hy, 'house_victorian_terrace', 'grass', 'MURRAY ROAD', 's');
-    tryPlaceHouse(198, hy, 'house_victorian_terrace', 'grass', 'MURRAY ROAD', 's');
-    tryPlaceHouse(205, hy, 'house_edwardian_cottage', 'grass', 'MURRAY ROAD', 's');
+  // Along Moultrie Rd & Clifton Rd (between Railway Terrace & Lawrence Sheriff School!)
+  for (const hx of [160, 167, 174, 181]) {
+    tryPlaceHouse(hx, 118, hx % 2 === 0 ? 'house_victorian_terrace' : 'house_georgian_townhouse', 'grass', 'CLIFTON ROAD');
   }
-
-  // --- G. CORPORATION ST & WARWICK ST OUTER RESIDENTIAL NEIGHBORHOOD (West of Ring Road!) ---
-  for (const hy of [46, 54, 68, 76, 84, 92, 100, 107, 118, 126, 134]) {
-    const kNear: HouseKind = hy % 3 === 0 ? 'house_georgian_townhouse' : 'house_victorian_terrace';
-    const kFar: HouseKind = hy % 2 === 0 ? 'house_edwardian_cottage' : 'house_victorian_terrace';
-    tryPlaceHouse(20, hy, kNear, 'grass', 'WARWICK STREET', 's');
-    tryPlaceHouse(8, hy, kFar, 'grass', 'WESTWAY TERRACE', 's');
-  }
-
-  // --- H. LAWFORD ROAD & DUNCHURCH ROAD (SW Gyratory Residential Streets!) ---
-  for (const hx of [5, 11, 17]) {
-    tryPlaceHouse(hx, 140, hx === 11 ? 'house_georgian_townhouse' : 'house_edwardian_cottage', 'grass', 'LAWFORD ROAD', 's');
-    tryPlaceHouse(hx, 152, hx === 17 ? 'house_georgian_townhouse' : 'house_edwardian_cottage', 'grass', 'LAWFORD ROAD', 's');
-  }
-  for (const hy of [159, 167]) {
-    tryPlaceHouse(8, hy, 'house_edwardian_cottage', 'grass', 'DUNCHURCH ROAD', 's');
-    tryPlaceHouse(20, hy, 'house_georgian_townhouse', 'grass', 'DUNCHURCH ROAD', 's');
-    tryPlaceHouse(35, hy, 'house_georgian_townhouse', 'grass', 'DUNCHURCH ROAD', 's');
-    tryPlaceHouse(42, hy, 'house_edwardian_cottage', 'grass', 'DUNCHURCH ROAD', 's');
-    tryPlaceHouse(50, hy, 'house_georgian_townhouse', 'grass', 'DUNCHURCH ROAD', 's');
+  tryPlaceHouse(159, 130, 'house_edwardian_cottage', 'grass', 'MOULTRIE ROAD');
+  tryPlaceHouse(159, 139, 'house_victorian_terrace', 'grass', 'MOULTRIE ROAD');
+  // Horton Crescent (South of Hillmorton Rd, between Barby Rd & Caldecott's Piece!)
+  for (const hy of [157, 165, 173]) {
+    for (const hx of [99, 107, 115, 123, 131]) {
+      const k: HouseKind = (hx + hy) % 2 === 0 ? 'house_georgian_townhouse' : 'house_edwardian_cottage';
+      tryPlaceHouse(hx, hy, k, 'grass', 'HORTON CRESCENT');
+    }
   }
 
-  // --- I. INNER TOWN CENTRE HOUSING: FILLING EVERY STREET WITH REAL TERRACES & TOWNHOUSES! ---
+  // --- F. HISTORIC TOWN-CENTRE INFILL (Sheep St, High St, Little Church St, Chapel St, Cultural Quarter!) ---
+  // North of Rugby Central (Evreux Way / Corporation St)
+  for (const hx of [38, 45, 52]) {
+    tryPlaceHouse(hx, 38, hx === 45 ? 'house_georgian_townhouse' : 'house_victorian_terrace', 'pavement', 'EVREUX WAY');
+    tryPlaceHouse(hx, 45, 'house_victorian_terrace', 'pavement', 'CORPORATION STREET');
+  }
+  // Chapel Street north & south
+  for (const hx of [36, 43, 50, 57]) {
+    tryPlaceHouse(hx, 78, hx % 2 === 0 ? 'house_georgian_townhouse' : 'house_victorian_terrace', 'pavement', 'CHAPEL STREET');
+  }
+  for (const hx of [36, 43, 53]) {
+    tryPlaceHouse(hx, 89, hx === 43 ? 'house_georgian_townhouse' : 'house_victorian_terrace', 'pavement', 'CHAPEL STREET');
+  }
+  // Sheep St, High St, Little Church St infill townhouses
+  tryPlaceHouse(53, 122, 'house_georgian_townhouse', 'pavement', 'SHEEP STREET');
+  tryPlaceHouse(53, 132, 'house_victorian_terrace', 'pavement', 'SHEEP STREET');
+  tryPlaceHouse(66, 114, 'house_georgian_townhouse', 'pavement', 'SHEEP STREET');
+  tryPlaceHouse(66, 122, 'house_victorian_terrace', 'pavement', 'HIGH STREET');
+  tryPlaceHouse(79, 119, 'house_georgian_townhouse', 'pavement', 'HIGH STREET');
+  tryPlaceHouse(79, 135, 'house_georgian_townhouse', 'pavement', 'HIGH STREET');
+  tryPlaceHouse(92, 128, 'house_georgian_townhouse', 'pavement', 'LITTLE CHURCH ST');
+  tryPlaceHouse(92, 136, 'house_edwardian_cottage', 'pavement', 'LITTLE CHURCH ST');
+  tryPlaceHouse(100, 118, 'house_georgian_townhouse', 'pavement', 'CHURCH WALK');
+  tryPlaceHouse(100, 128, 'house_victorian_terrace', 'pavement', 'CHURCH WALK');
+  tryPlaceHouse(100, 136, 'house_edwardian_cottage', 'pavement', 'CHURCH WALK');
+  // Little Elborow St / St Matthew's St infill
+  tryPlaceHouse(35, 116, 'house_victorian_terrace', 'pavement', 'LITTLE ELBOROW ST');
+  tryPlaceHouse(42, 116, 'house_georgian_townhouse', 'pavement', 'LITTLE ELBOROW ST');
+  tryPlaceHouse(35, 136, 'house_victorian_terrace', 'pavement', 'LAWRENCE SHERIFF ST');
+  tryPlaceHouse(42, 136, 'house_georgian_townhouse', 'pavement', 'LAWRENCE SHERIFF ST');
 
-  // 1. Evreux Way South Frontage & NW Quarter (between Corporation St & North St)
-  for (const hx of [35, 41, 48, 53]) {
-    tryPlaceHouse(hx, 38, hx % 2 === 0 ? 'house_georgian_townhouse' : 'house_victorian_terrace', 'pavement', 'EVREUX WAY', 's');
-  }
-  // West Chapel St / Corporation St inner residential block (north of Chapel St, west of Rugby Central!)
-  for (const hy of [47, 56, 64]) {
-    tryPlaceHouse(35, hy, hy === 56 ? 'house_georgian_townhouse' : 'house_victorian_terrace', 'pavement', 'CORPORATION STREET', 's');
-    tryPlaceHouse(43, hy, hy === 47 ? 'house_edwardian_cottage' : 'house_victorian_terrace', 'pavement', 'CHAPEL STREET', 's');
-    tryPlaceHouse(51, hy, 'house_georgian_townhouse', 'pavement', 'CHAPEL STREET', 's');
-  }
-  tryPlaceHouse(51, 71, 'house_georgian_townhouse', 'pavement', 'CHAPEL STREET', 's');
-  tryPlaceHouse(35, 71, 'house_victorian_terrace', 'pavement', 'CHAPEL STREET', 's');
-
-  // 2. North Street East & West Terraces (filling the full 42-tile length!)
-  tryPlaceHouse(95, 38, 'house_georgian_townhouse', 'pavement', 'NORTH STREET', 's');
-  tryPlaceHouse(95, 65, 'house_georgian_townhouse', 'pavement', 'NORTH STREET', 's');
-  tryPlaceHouse(109, 38, 'house_georgian_townhouse', 'pavement', 'NORTH STREET', 's');
-  tryPlaceHouse(116, 38, 'house_victorian_terrace', 'pavement', 'EVREUX WAY', 's');
-  tryPlaceHouse(123, 38, 'house_victorian_terrace', 'pavement', 'EVREUX WAY', 's');
-  tryPlaceHouse(130, 38, 'house_georgian_townhouse', 'pavement', 'EVREUX WAY', 's');
-  tryPlaceHouse(137, 38, 'house_victorian_terrace', 'pavement', 'EVREUX WAY', 's');
-  tryPlaceHouse(144, 38, 'house_victorian_terrace', 'pavement', 'EVREUX WAY', 's');
-  tryPlaceHouse(156, 38, 'house_victorian_terrace', 'pavement', 'HENRY STREET', 's');
-  tryPlaceHouse(163, 38, 'house_victorian_terrace', 'pavement', 'HENRY STREET', 's');
-  tryPlaceHouse(170, 38, 'house_georgian_townhouse', 'pavement', 'HENRY STREET', 's');
-  tryPlaceHouse(176, 38, 'house_victorian_terrace', 'pavement', 'CLIFTON ROAD', 's');
-
-  // 3. Bank Street & Henry Street South Side Terraces (between Bank St & Regent St!)
-  tryPlaceHouse(143, 44, 'house_georgian_townhouse', 'pavement', 'BANK STREET', 's');
-  tryPlaceHouse(176, 45, 'house_victorian_terrace', 'pavement', 'HENRY STREET', 's');
-  for (const hx of [110, 117, 124, 131, 138, 145]) {
-    tryPlaceHouse(hx, 54, hx % 2 === 0 ? 'house_victorian_terrace' : 'house_georgian_townhouse', 'pavement', 'BANK STREET', 's');
-  }
-  for (const hx of [156, 163, 170, 176]) {
-    tryPlaceHouse(hx, 54, hx % 2 === 0 ? 'house_victorian_terrace' : 'house_edwardian_cottage', 'pavement', 'HENRY STREET', 's');
-  }
-
-  // 4. Regent Street South Side & Church Street North Side (filling the entire 77-tile Regent / Church block!)
-  tryPlaceHouse(173, 64, 'house_georgian_townhouse', 'pavement', 'REGENT STREET', 's');
-  for (const hx of [121, 128, 135, 142, 149, 156, 163, 170, 177]) {
-    const kind: HouseKind = hx % 3 === 0 ? 'house_georgian_townhouse' : 'house_victorian_terrace';
-    tryPlaceHouse(hx, 75, kind, 'pavement', 'REGENT STREET', 's');
-  }
-  for (const hx of [145, 152, 159, 166]) {
-    tryPlaceHouse(hx, 85, hx % 2 === 0 ? 'house_georgian_townhouse' : 'house_victorian_terrace', 'pavement', 'CHURCH STREET', 's');
-  }
-
-  // 5. Sheep Street (66 tiles long — continuous historic Georgian & Victorian streetscape on BOTH sides!)
-  // West side of Sheep St
-  tryPlaceHouse(63, 82, 'house_georgian_townhouse', 'pavement', 'SHEEP STREET', 's');
-  tryPlaceHouse(63, 96, 'house_georgian_townhouse', 'pavement', 'SHEEP STREET', 's');
-  tryPlaceHouse(63, 117, 'house_victorian_terrace', 'pavement', 'SHEEP STREET', 's');
-  tryPlaceHouse(63, 138, 'house_georgian_townhouse', 'pavement', 'SHEEP STREET', 's');
   inspectables.push({
-    x: 65, y: 100, title: 'No. 42 Sheep Street (Georgian Townhouse)',
+    x: 68, y: 118, title: 'No. 42 Sheep Street (Georgian Townhouse)',
     lines: ['A Grade II listed Warwickshire Georgian townhouse with classic sash windows right on Sheep Street!']
   });
-  // East side of Sheep St (between Sheep St & High St!)
-  tryPlaceHouse(76, 82, 'house_georgian_townhouse', 'pavement', 'SHEEP STREET', 's');
-  tryPlaceHouse(83, 82, 'house_victorian_terrace', 'pavement', 'CHAPEL STREET', 's');
-  tryPlaceHouse(76, 102, 'house_victorian_terrace', 'pavement', 'SHEEP STREET', 's');
-  tryPlaceHouse(84, 106, 'house_georgian_townhouse', 'pavement', 'DRURY PASSAGE', 's');
-  tryPlaceHouse(76, 127, 'house_georgian_townhouse', 'pavement', 'SHEEP STREET', 's');
-  tryPlaceHouse(76, 136, 'house_victorian_terrace', 'pavement', 'SHEEP STREET', 's');
-  tryPlaceHouse(84, 127, 'house_edwardian_cottage', 'pavement', 'HIGH STREET', 's');
-  tryPlaceHouse(84, 136, 'house_victorian_terrace', 'pavement', 'HIGH STREET', 's');
-
-  // 6. High Street & Little Church Street (54 tiles long — filling EVERY block down to Lawrence Sheriff St!)
-  tryPlaceHouse(91, 107, 'house_georgian_townhouse', 'pavement', 'HIGH STREET', 's');
-  tryPlaceHouse(91, 125, 'house_victorian_terrace', 'pavement', 'HIGH STREET', 's');
-  tryPlaceHouse(91, 139, 'house_georgian_townhouse', 'pavement', 'HIGH STREET', 's');
-  tryPlaceHouse(104, 105, 'house_georgian_townhouse', 'pavement', 'HIGH STREET', 's');
-  tryPlaceHouse(104, 121, 'house_georgian_townhouse', 'pavement', 'HIGH STREET', 's');
-  tryPlaceHouse(104, 137, 'house_victorian_terrace', 'pavement', 'HIGH STREET', 's');
-  // Little Church St west side (between High St & St Andrew's Churchyard!)
-  tryPlaceHouse(115, 98, 'house_georgian_townhouse', 'pavement', 'LITTLE CHURCH ST', 's');
-  tryPlaceHouse(115, 117, 'house_edwardian_cottage', 'pavement', 'LITTLE CHURCH ST', 's');
-  tryPlaceHouse(115, 133, 'house_victorian_terrace', 'pavement', 'LITTLE CHURCH ST', 's');
-  tryPlaceHouse(115, 139, 'house_georgian_townhouse', 'pavement', 'LITTLE CHURCH ST', 's');
-
-  // 7. Whitehall Road North Side & Clifton Rd Inner Edge (South & East of St Andrew's Churchyard!)
-  for (const hx of [127, 134, 152, 159, 166, 173]) {
-    tryPlaceHouse(hx, 138, hx % 2 === 0 ? 'house_georgian_townhouse' : 'house_victorian_terrace', 'pavement', 'WHITEHALL ROAD', 's');
-  }
-  for (const hy of [100, 107, 120, 128]) {
-    tryPlaceHouse(175, hy, hy % 2 === 0 ? 'house_victorian_terrace' : 'house_georgian_townhouse', 'pavement', 'CLIFTON ROAD', 's');
-  }
-
-  // 8. West Cultural Quarter (Little Elborow St, St Matthew's St & Lawrence Sheriff St North!)
-  for (const hx of [40, 47, 54]) {
-    tryPlaceHouse(hx, 83, hx === 47 ? 'house_georgian_townhouse' : 'house_victorian_terrace', 'pavement', 'CHAPEL STREET', 's');
-  }
-  tryPlaceHouse(56, 94, 'house_georgian_townhouse', 'pavement', 'LITTLE ELBOROW ST', 's');
-  for (const hx of [40, 47, 55]) {
-    tryPlaceHouse(hx, 108, hx === 47 ? 'house_edwardian_cottage' : 'house_victorian_terrace', 'pavement', 'LITTLE ELBOROW ST', 's');
-  }
-  tryPlaceHouse(55, 118, 'house_georgian_townhouse', 'pavement', "ST MATTHEW'S ST", 's');
-  for (const hx of [39, 46, 53]) {
-    tryPlaceHouse(hx, 131, hx === 46 ? 'house_georgian_townhouse' : 'house_victorian_terrace', 'pavement', "ST MATTHEW'S ST", 's');
-    tryPlaceHouse(hx, 139, hx === 53 ? 'house_edwardian_cottage' : 'house_victorian_terrace', 'pavement', 'LAWRENCE SHERIFF ST', 's');
-  }
 
   // =========================================================
-  // 11. POCKET GARDENS, TREE-LINED VERGES & VICTORIAN STREET FURNITURE!
+  // 11. VICTORIAN STREET FURNITURE (Zero props inside roundabouts!)
   // =========================================================
-  // East Church St / Clifton Rd Pocket Garden (just NW of East Roundabout!)
-  fillG(173, 83, 181, 90, 'grass', false, true);
-  ground[85][175] = 'grass_flower';
-  ground[88][179] = 'grass_flower';
-  putO(175, 86, 'tree_oak');
-  putO(179, 86, 'tree_oak');
-  putO(177, 89, 'bench');
-
-  // Evreux Boulevard Pocket Garden (north of Rugby Central!)
-  fillG(64, 39, 89, 51, 'grass', false, true);
-  ground[43][70] = 'grass_flower';
-  ground[47][82] = 'grass_flower';
-  putO(68, 42, 'tree_oak');
-  putO(77, 45, 'tree_oak');
-  putO(85, 42, 'tree_oak');
-  putO(72, 49, 'bench');
-  putO(81, 49, 'bench');
-
-  // Subtle decorative back-garden trees on outer edges
-  for (const [tx, ty] of [
-    [5, 50], [5, 74], [5, 104], [5, 128], [5, 168],
-    [211, 50], [211, 74], [211, 110], [211, 132], [211, 166]
-  ]) {
-    if (!solid[ty][tx]) putO(tx, ty, 'tree_oak');
-  }
-
-  // Ornate Victorian Lamp Posts along every full-length street!
   const lampSpots: [number, number][] = [
-    // Market Place
-    [101, 80], [108, 80], [101, 90], [108, 90],
-    // North Street
-    [103, 42], [107, 42], [103, 54], [107, 54], [103, 66], [107, 66],
-    // Regent Street (77 tiles!)
-    [113, 72], [125, 72], [137, 72], [149, 72], [161, 72], [173, 72],
-    // Bank & Henry St
-    [116, 51], [132, 51], [148, 51], [153, 42], [153, 60],
-    // Church Street
-    [126, 92], [140, 92], [154, 92], [168, 92],
-    // Chapel Street
-    [40, 80], [54, 80], [68, 80], [84, 80],
-    // High Street (54 tiles!)
-    [99, 98], [101, 108], [99, 120], [101, 132], [99, 142],
-    // Sheep Street (66 tiles!)
-    [71, 86], [73, 98], [71, 112], [73, 126], [71, 140],
-    // Ring Road sidewalks
-    [46, 36], [82, 36], [126, 36], [162, 36],
-    [46, 146], [76, 146], [112, 146], [148, 146], [170, 146],
-    [28, 52], [28, 88], [28, 124], [188, 52], [188, 112], [188, 134]
+    [72, 86], [79, 86], [72, 96], [79, 96],
+    [63, 46], [67, 56], [63, 68], [67, 74],
+    [96, 44], [98, 60], [96, 76], [98, 88],
+    [110, 93], [126, 93], [142, 93],
+    [74, 106], [76, 120], [74, 134],
+    [60, 96], [62, 112], [60, 128],
+    [40, 86], [52, 86], [110, 55], [132, 55],
+    [110, 70], [110, 83], [126, 50], [126, 76],
+    [153, 40], [153, 72], [157, 104],
+    [172, 112], [192, 132], [124, 150], [162, 150],
+    [48, 142], [72, 142], [26, 52], [26, 88], [26, 124]
   ];
   for (const [lx, ly] of lampSpots) {
-    if (!solid[ly][lx] && !overlay[ly][lx]) putO(lx, ly, 'lamp_post');
+    const insideRb = roundabouts.some((rb) => Math.hypot(lx - rb.cx, ly - rb.cy) <= rb.outerRadius + 0.8);
+    if (!insideRb && !solid[ly][lx] && !overlay[ly][lx]) putO(lx, ly, 'lamp_post');
   }
 
-  // Red UK Postboxes, Benches & Planters
-  putO(93, 79, 'postbox');
-  putO(109, 77, 'postbox');
-  putO(152, 69, 'postbox');
-  putO(192, 32, 'postbox');
-  putO(99, 91, 'bench');
-  putO(110, 91, 'bench');
-  putO(103, 80, 'planter');
-  putO(106, 80, 'planter');
-  putO(80, 113, 'bench');
-  putO(86, 113, 'planter');
+  putO(65, 85, 'postbox');
+  putO(99, 84, 'postbox');
+  putO(157, 93, 'postbox');
+  putO(71, 97, 'bench');
+  putO(80, 97, 'bench');
+  putO(74, 85, 'planter');
+  putO(77, 85, 'planter');
 
   // Blue Heritage Plaque: Sir Norman Lockyer (Sheep Street!)
-  putO(70, 102, 'plaque_post');
+  putO(59, 108, 'plaque_post');
   inspectables.push({
-    x: 70, y: 102, title: 'Blue Plaque: Sir Norman Lockyer',
+    x: 59, y: 108, title: 'Blue Plaque: Sir Norman Lockyer',
     lines: [
       'Born on Sheep Street, Rugby in 1836! Sir Norman Lockyer co-discovered HELIUM in the Sun’s spectrum and founded the journal Nature!'
     ],
@@ -1349,7 +1204,7 @@ export function buildOverworld(): GameMap {
   });
 
   // =========================================================
-  // 12. LIVELY RUGBY TOWNSFOLK, RESIDENTS & MARKET TRADERS (NPCs)
+  // 12. LIVELY RUGBY TOWNSFOLK, RESIDENTS & TRADERS (NPCs)
   // =========================================================
   npcs.push(
     {
@@ -1357,7 +1212,7 @@ export function buildOverworld(): GameMap {
       name: 'FARMER GEORGE',
       role: 'Market Stallholder',
       sprite: 'trader',
-      x: 95, y: 83, dir: 'down',
+      x: 67, y: 87, dir: 'down',
       dialogue: [
         'Fresh Warwickshire strawberries & greens! Rugby Outdoor Market is buzzing every Friday & Saturday!',
         'Want a fresh punnet for your walk around town?'
@@ -1374,7 +1229,7 @@ export function buildOverworld(): GameMap {
       name: 'ROSIE',
       role: 'Market Baker',
       sprite: 'barista',
-      x: 95, y: 86, dir: 'down',
+      x: 67, y: 90, dir: 'down',
       dialogue: ['Warm croissants & Warwickshire bakes straight from the Market Place ovens!'],
       shopId: 'market_bake',
       shopName: 'MARKET BAKERY',
@@ -1388,143 +1243,147 @@ export function buildOverworld(): GameMap {
       name: 'GUIDE AMELIA',
       role: 'Rugby Town Guide',
       sprite: 'townsperson_a',
-      x: 102, y: 88, dir: 'right',
+      x: 73, y: 93, dir: 'right',
       dialogue: [
-        'Welcome to full-scale RUGBY TOWN CENTRE (CV21), Warwickshire! Right behind you stands our famous 1887 Jubilee Clock Tower!',
-        'Every street is proportioned like real Rugby — lined with Georgian townhouses, Victorian red-brick terraces, 20 walkable shops, and all 5 real roundabouts!',
-        'Hold SHIFT to jog (or visit Sheep St Cobblers for Turbo Brogues!), and press M anytime for the Town Map & Fast Travel!'
+        'Welcome to OpenStreetMap-faithful RUGBY TOWN CENTRE (CV21), Warwickshire! Right behind you stands our 1887 Jubilee Clock Tower!',
+        'North Street leads up to Caldecott Park, Regent Street runs north-south through the Independent Quarter, and Church Street heads east past St Andrew’s Church & Gardens!',
+        'Hold SHIFT to jog (or grab Turbo Brogues at Sheep St Cobblers!), and press M anytime to open the Town Map!'
       ]
     },
     {
       id: 'high_st_stroller',
       name: 'JACK',
       sprite: 'townsperson_b',
-      x: 100, y: 109, dir: 'left',
+      x: 75, y: 118, dir: 'left',
       wanderRadius: 2,
       dialogue: [
-        'This is High Street! Hunt’s Bookshop, Café Vin Cinq, and Rare Finds sit nestled right among historic Warwickshire townhouses.',
-        'Head south and you’ll cross Lawrence Sheriff Street right opposite Rugby School!'
+        'This is High Street! Hunt’s Bookshop and Rare Finds are on the east side, Café Vin Cinq right near the south end!',
+        'Keep walking south and you’ll reach Lawrence Sheriff Street, Rugby School, and The Close!'
       ]
     },
     {
       id: 'sheep_st_local',
       name: 'CHARLOTTE',
       sprite: 'walker',
-      x: 72, y: 104, dir: 'right',
+      x: 61, y: 112, dir: 'right',
       wanderRadius: 2,
       dialogue: [
-        'Sheep Street runs all the way from Chapel Street down to Lawrence Sheriff Street — lined tightly with historic cottages, Georgian homes, and pubs!',
-        'Don’t miss The Bull, Sheep Street Cobblers, The Hideout café, and Sir Norman Lockyer’s Helium blue plaque!'
+        'Sheep Street runs parallel just west of High Street — home to The Bull, Sheep Street Cobblers, The Hideout, and Sir Norman Lockyer’s blue plaque!'
       ]
     },
     {
       id: 'regent_st_shopper',
       name: 'HARRY',
       sprite: 'artist',
-      x: 132, y: 71, dir: 'up',
+      x: 97, y: 63, dir: 'left',
       wanderRadius: 2,
       dialogue: [
-        'Welcome to Regent Street in Rugby’s Independent Quarter — 77 tiles of independent shops, cafés, and classic Victorian terraces!',
-        'Follow it east to Clifton Road and you’ll see the Victorian houses lining Clifton Rd and Moultrie Rd!'
+        'You’re on Regent Street — running north-south right up toward Regent Place and Caldecott Park!',
+        'Bank Street, Henry Street (Rugby Theatre!), and Castle Street (The Rupert Brooke!) branch east off Regent Street toward Albert Street!'
       ]
     },
     {
       id: 'church_st_walker',
       name: 'MARGARET',
       sprite: 'townsperson_a',
-      x: 147, y: 96, dir: 'down',
+      x: 102, y: 96, dir: 'down',
       dialogue: [
-        'St Andrew’s Parish Church sits inside its leafy churchyard right off Church Street.',
-        'Follow Church Street east to the Clifton Road roundabout, or walk down Little Church Street to The Merchants Inn!'
+        'Right here is St Andrew’s Parish Church, with lush St Andrew’s Gardens stretching east along Church Street!',
+        'Follow Church Street east to Railway Terrace and Clifton Road, right out to the Clifton Road / Whitehall Road roundabout!'
       ]
     },
     {
       id: 'school_student',
       name: 'THEO',
       sprite: 'student',
-      x: 118, y: 162, dir: 'left',
+      x: 64, y: 168, dir: 'left',
       wanderRadius: 3,
       dialogue: [
         'You’re standing on THE CLOSE — the exact field where William Webb Ellis picked up the ball and ran in 1823!',
-        'Step inside Rugby School Hall to challenge Coach Ellis, or walk west past Dunchurch Rd’s Georgian townhouses to the Warwick St Gyratory!'
+        'East across Barby Road are Horton Crescent and Caldecott’s Piece, and north is Rugby School Gatehouse!'
       ]
     },
     {
       id: 'park_ranger',
       name: 'RANGER BEN',
       sprite: 'walker',
-      x: 106, y: 24, dir: 'down',
+      x: 66, y: 24, dir: 'down',
       dialogue: [
         'Welcome to Caldecott Park! Walk through the tall grass meadows to encounter wild Warwickshire critters!',
-        'Just east of the park is Railway Terrace, lined with 1850s Victorian Railway Villas leading up to Rugby Station!'
+        'South of the park are Evreux Way, North Street, and Regent Place!'
       ]
     },
     {
       id: 'museum_fan',
       name: 'NINA',
       sprite: 'student',
-      x: 49, y: 103, dir: 'up',
+      x: 42, y: 112, dir: 'up',
       dialogue: [
-        'North is the Rugby Art Gallery & Museum (Roman Tripontium finds & free critter healing!).',
-        'South along St Matthew’s St is the Webb Ellis Rugby Football Museum — the original 1842 Gilbert ball workshop!'
+        'North is Rugby Art Gallery & Museum on Little Elborow St (free critter healing inside!).',
+        'South on St Matthew’s St is the Webb Ellis Rugby Football Museum — directly across from the bronze statue!'
       ]
     },
     {
       id: 'gyratory_cyclist',
       name: 'CALLUM',
       sprite: 'walker',
-      x: 38, y: 145, dir: 'left',
+      x: 34, y: 141, dir: 'left',
       dialogue: [
-        'Ahead is the Warwick Street / Dunchurch Road Gyratory — linking Lawford Rd, Dunchurch Rd, and Lawrence Sheriff St!',
-        'All the terraced homes and Edwardian cottages along Warwick St and Lawford Rd surround this junction!'
+        'Ahead is the Warwick Street / Lawford Road / Dunchurch Road (A426) Gyratory Roundabout!',
+        'Follow Corporation Street north from here and you’ll reach the Evreux Way / Newbold Road Roundabout!'
       ]
     },
     {
       id: 'railway_terrace_resident',
       name: 'EVELYN',
       sprite: 'townsperson_a',
-      x: 188, y: 18, dir: 'left',
+      x: 157, y: 50, dir: 'left',
       dialogue: [
-        'Good morning from Railway Terrace! These red-brick Victorian terraces were built right after Rugby Railway Station opened!',
-        'Follow Railway Terrace south through the roundabout and you’re straight onto Clifton Road and Regent Street.'
+        'Good morning from Railway Terrace! Between here, Bath Street, and Murray Road sit Rugby’s classic Victorian red-brick terraces!',
+        'Head south down Railway Terrace and turn east onto Clifton Road to reach the Whitehall Road (B5414) roundabout!'
       ]
     }
   );
 
   // =========================================================
-  // 13. STREET, RESIDENTIAL & ROUNDABOUT NAME ZONES!
+  // 13. REAL OPENSTREETMAP AREA & STREET ZONES!
   // =========================================================
   const zones: ZoneRect[] = [
-    { name: 'CALDECOTT PARK', subtitle: 'Tall Grass, Duck Pond & Bandstand', x: 44, y: 2, w: 128, h: 30, music: 'park' },
-    { name: 'NEWBOLD ROAD', subtitle: 'Residential Terraces • A426 North', x: 3, y: 2, w: 40, h: 24, music: 'overworld' },
-    { name: 'RAILWAY TERRACE', subtitle: '1850s Victorian Villas → Station', x: 173, y: 2, w: 40, h: 24, music: 'overworld' },
-    { name: 'NW ROUNDABOUT', subtitle: 'Corporation St • Evreux Way • A426', x: 23, y: 27, w: 14, h: 14, music: 'overworld' },
-    { name: 'NE ROUNDABOUT', subtitle: 'Evreux Way • Railway Terrace • Clifton Rd', x: 179, y: 27, w: 14, h: 14, music: 'overworld' },
-    { name: 'EAST ROUNDABOUT', subtitle: 'Church St • Clifton Rd • Moultrie Rd', x: 179, y: 87, w: 14, h: 14, music: 'overworld' },
-    { name: 'SE ROUNDABOUT', subtitle: 'Clifton Rd • Whitehall Rd • Hillmorton', x: 179, y: 141, w: 14, h: 14, music: 'overworld' },
-    { name: 'DUNCHURCH GYRATORY', subtitle: 'Warwick St • Lawford Rd • A426', x: 23, y: 141, w: 15, h: 15, music: 'overworld' },
-    { name: 'OLIVER STREET', subtitle: 'Victorian Terraces • West Rugby', x: 3, y: 26, w: 20, h: 18, music: 'overworld' },
-    { name: 'EVREUX WAY (B5414)', subtitle: 'Northern Ring Road', x: 38, y: 32, w: 140, h: 6, music: 'overworld' },
-    { name: 'CORPORATION & WARWICK ST', subtitle: 'Western Ring Road & Terraces', x: 4, y: 44, w: 29, h: 96, music: 'overworld' },
-    { name: 'CLIFTON ROAD & MOULTRIE RD', subtitle: 'Victorian Terraces • East Rugby', x: 184, y: 42, w: 29, h: 98, music: 'overworld' },
-    { name: 'LAWFORD & DUNCHURCH RD', subtitle: 'Georgian & Edwardian Cottages', x: 3, y: 141, w: 56, h: 36, music: 'overworld' },
-    { name: 'MURRAY & HILLMORTON RD', subtitle: 'Victorian Terraced Quarter', x: 173, y: 141, w: 40, h: 36, music: 'overworld' },
-    { name: 'LAWRENCE SHERIFF ST', subtitle: 'Rugby School & Whitehall Rd', x: 38, y: 145, w: 140, h: 6, music: 'overworld' },
-    { name: 'RUGBY CENTRAL', subtitle: 'Market Mall Shopping Centre', x: 61, y: 52, w: 31, h: 25, music: 'overworld' },
-    { name: 'NORTH STREET', subtitle: 'CV21 • Evreux Way to Market Place', x: 93, y: 38, w: 15, h: 40, music: 'overworld' },
-    { name: 'BANK STREET', subtitle: 'Independent Quarter & Terraces', x: 108, y: 38, w: 44, h: 22, music: 'overworld' },
-    { name: 'HENRY STREET', subtitle: 'Rugby Theatre & Victorian Terraces', x: 152, y: 38, w: 31, h: 22, music: 'overworld' },
-    { name: 'REGENT STREET', subtitle: 'Independent Quarter Avenue', x: 108, y: 63, w: 75, h: 17, music: 'overworld' },
-    { name: 'MARKET PLACE', subtitle: '1887 Jubilee Clock Tower', x: 92, y: 77, w: 27, h: 16, music: 'overworld' },
-    { name: 'CHAPEL STREET', subtitle: 'West Town Centre & Townhouses', x: 33, y: 70, w: 59, h: 18, music: 'overworld' },
-    { name: 'CHURCH STREET', subtitle: "St Andrew's Parish Church", x: 119, y: 84, w: 60, h: 13, music: 'overworld' },
-    { name: "ST ANDREW'S CHURCHYARD", subtitle: 'Church Street', x: 129, y: 97, w: 44, h: 38, music: 'park' },
-    { name: 'LITTLE CHURCH STREET', subtitle: 'The Merchants Inn & Cottages', x: 114, y: 97, w: 14, h: 48, music: 'overworld' },
-    { name: 'HIGH STREET', subtitle: 'Historic Pedestrian Shopping Spine', x: 90, y: 93, w: 23, h: 52, music: 'overworld' },
-    { name: 'SHEEP STREET', subtitle: 'Historic Shops & Georgian Homes', x: 62, y: 81, w: 27, h: 64, music: 'overworld' },
-    { name: 'LITTLE ELBOROW ST', subtitle: 'Art Gallery, Museum & Terraces', x: 33, y: 89, w: 28, h: 26, music: 'overworld' },
-    { name: "ST MATTHEW'S STREET", subtitle: 'Webb Ellis Museum & Cottages', x: 33, y: 116, w: 28, h: 29, music: 'overworld' },
-    { name: 'RUGBY SCHOOL & THE CLOSE', subtitle: 'Birthplace of Rugby (1823)', x: 60, y: 151, w: 112, h: 26, music: 'park' }
+    { name: 'CALDECOTT PARK', subtitle: 'Tall Grass, Duck Pond & Bandstand', x: 46, y: 2, w: 63, h: 29, music: 'park' },
+    { name: 'NEWBOLD ROAD', subtitle: 'A426 North • Residential Terraces', x: 3, y: 2, w: 42, h: 20, music: 'overworld' },
+    { name: 'NW ROUNDABOUT', subtitle: 'Corporation St • Evreux Way • A426', x: 21, y: 21, w: 14, h: 14, music: 'overworld' },
+    { name: 'SW GYRATORY', subtitle: 'Warwick St • Lawford Rd • Dunchurch Rd', x: 21, y: 137, w: 14, h: 15, music: 'overworld' },
+    { name: 'CLIFTON RD ROUNDABOUT', subtitle: 'Clifton Rd • Murray Rd • Whitehall Rd', x: 187, y: 107, w: 14, h: 14, music: 'overworld' },
+    { name: 'HILLMORTON ROUNDABOUT', subtitle: 'Hillmorton Rd A428 • Whitehall B5414', x: 187, y: 145, w: 14, h: 14, music: 'overworld' },
+    { name: 'OLIVER STREET', subtitle: 'West Rugby Victorian Terraces', x: 3, y: 22, w: 18, h: 16, music: 'overworld' },
+    { name: 'EVREUX WAY', subtitle: 'NW Roundabout → North Street', x: 35, y: 31, w: 29, h: 6, music: 'overworld' },
+    { name: 'REGENT PLACE', subtitle: 'South of Caldecott Park', x: 65, y: 31, w: 88, h: 5, music: 'overworld' },
+    { name: 'CORPORATION STREET', subtitle: 'Western Ring Road (A426/A428)', x: 4, y: 39, w: 28, h: 98, music: 'overworld' },
+    { name: 'RAILWAY TERRACE & BATH ST', subtitle: '1850s Victorian Terraces → Station', x: 153, y: 2, w: 38, h: 109, music: 'overworld' },
+    { name: 'MURRAY ROAD', subtitle: 'East Rugby Victorian Quarter', x: 191, y: 2, w: 28, h: 104, music: 'overworld' },
+    { name: 'WHITEHALL ROAD (B5414)', subtitle: 'Lawrence Sheriff School & Terraces', x: 164, y: 121, w: 54, h: 25, music: 'overworld' },
+    { name: 'CLIFTON ROAD', subtitle: 'Railway Terrace → Whitehall Roundabout', x: 154, y: 111, w: 33, h: 9, music: 'overworld' },
+    { name: 'RUGBY CENTRAL', subtitle: 'Market Mall Shopping Centre', x: 34, y: 49, w: 29, h: 28, music: 'overworld' },
+    { name: 'NORTH STREET', subtitle: 'The Courthouse • Towards Market Place', x: 63, y: 36, w: 16, h: 47, music: 'overworld' },
+    { name: 'REGENT STREET', subtitle: 'Independent Quarter (North–South)', x: 86, y: 37, w: 14, h: 55, music: 'overworld' },
+    { name: 'HENRY STREET', subtitle: 'Rugby Theatre Quarter', x: 100, y: 46, w: 25, h: 11, music: 'overworld' },
+    { name: 'BANK STREET', subtitle: 'Independent Quarter', x: 100, y: 61, w: 25, h: 11, music: 'overworld' },
+    { name: 'CASTLE STREET', subtitle: 'The Rupert Brooke', x: 100, y: 74, w: 38, h: 11, music: 'overworld' },
+    { name: 'ALBERT STREET', subtitle: 'Victorian Terraces & Shops', x: 124, y: 36, w: 28, h: 56, music: 'overworld' },
+    { name: 'MARKET PLACE', subtitle: '1887 Jubilee Clock Tower', x: 64, y: 83, w: 25, h: 16, music: 'overworld' },
+    { name: 'CHAPEL STREET', subtitle: 'Market Place → Corporation St', x: 31, y: 78, w: 33, h: 14, music: 'overworld' },
+    { name: 'CHURCH STREET', subtitle: "St Andrew's Church & Gardens", x: 89, y: 86, w: 64, h: 12, music: 'overworld' },
+    { name: "ST ANDREW'S GARDENS", subtitle: 'Church Street Parish Park', x: 91, y: 98, w: 59, h: 24, music: 'park' },
+    { name: 'ELSEE RD & MOULTRIE RD', subtitle: 'South-East Residential Streets', x: 108, y: 122, w: 54, h: 27, music: 'overworld' },
+    { name: 'LITTLE CHURCH STREET', subtitle: 'The Merchants Inn', x: 88, y: 98, w: 19, h: 44, music: 'overworld' },
+    { name: 'HIGH STREET', subtitle: 'Historic Pedestrian Shopping Spine', x: 73, y: 99, w: 14, h: 43, music: 'overworld' },
+    { name: 'SHEEP STREET & DRURY LANE', subtitle: 'Historic Shops & Georgian Homes', x: 50, y: 93, w: 22, h: 49, music: 'overworld' },
+    { name: 'LITTLE ELBOROW & ST MATTHEW ST', subtitle: 'Art Gallery & Webb Ellis Museum', x: 31, y: 100, w: 19, h: 42, music: 'overworld' },
+    { name: 'LAWRENCE SHERIFF ST', subtitle: 'Rugby School & Statue Plaza', x: 34, y: 142, w: 62, h: 6, music: 'overworld' },
+    { name: 'HILLMORTON ROAD (A428)', subtitle: 'South Arterial → Whitehall Roundabout', x: 95, y: 149, w: 92, h: 6, music: 'overworld' },
+    { name: 'RUGBY SCHOOL & THE CLOSE', subtitle: 'Birthplace of Rugby (1823)', x: 34, y: 148, w: 58, h: 33, music: 'park' },
+    { name: 'HORTON CRESCENT', subtitle: 'Georgian & Edwardian Residences', x: 95, y: 155, w: 44, h: 26, music: 'overworld' },
+    { name: "CALDECOTT'S PIECE", subtitle: 'Wildflower Meadow & Critters', x: 140, y: 155, w: 46, h: 26, music: 'park' }
   ];
 
   return {
