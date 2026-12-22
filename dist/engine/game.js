@@ -5,6 +5,7 @@ import { ITEMS, TOWN_STAMPS } from '../data/items.js';
 import { buildOverworld, OVERWORLD_DOORS } from '../data/overworld.js';
 import { PixelArtAtlas, TILE_SIZE } from '../graphics/pixelArt.js';
 import { SpriteLibrary } from '../graphics/spriteLibrary.js';
+import { drawBelishaBeacon, drawOrnateStreetProp, drawOutdoorGroundTile, drawTerrainTransitions } from '../graphics/terrainBlender.js';
 // Hi-Bit GBA / Nintendo DS HeartGold resolution: 768x512 (24x16 tiles of 32x32px!)
 export const VIEW_W = 768;
 export const VIEW_H = 512;
@@ -1367,65 +1368,61 @@ export class RugbyGameEngine {
         const endCol = Math.min(m.width - 1, Math.ceil((camX + VIEW_W) / TILE_SIZE) + 2);
         const startRow = Math.max(0, Math.floor(camY / TILE_SIZE) - 2);
         const endRow = Math.min(m.height - 1, Math.ceil((camY + VIEW_H) / TILE_SIZE) + 2);
-        // 1. Ground Tiles (with seamless 128x128 Nano Banana painterly grass & Cotswold cobble textures!)
-        const grassTex = this.sprites.get('tile_grass');
-        const cobbleWarmTex = this.sprites.get('tile_cobble_warm');
+        // 1. Ground Tiles (with seamless Nano Banana painterly textures + organic blending + UK kerbs!)
         const stallDrawn = new Set();
+        const ORNATE_Y_SORTED = new Set(['lamp_post', 'bench', 'planter', 'postbox', 'phonebox']);
         for (let y = startRow; y <= endRow; y++) {
             for (let x = startCol; x <= endCol; x++) {
                 const sx = x * TILE_SIZE - camX;
                 const sy = y * TILE_SIZE - camY;
                 const gt = m.ground[y][x];
-                if (gt === 'grass' && grassTex) {
-                    ctx.drawImage(grassTex, (x & 3) * 32, (y & 3) * 32, 32, 32, sx, sy, 32, 32);
-                }
-                else if (gt === 'cobble_warm' && cobbleWarmTex) {
-                    ctx.drawImage(cobbleWarmTex, (x & 3) * 32, (y & 3) * 32, 32, 32, sx, sy, 32, 32);
-                }
-                else {
-                    const gTile = this.atlas.getTile(gt, animFrame, isDusk);
-                    ctx.drawImage(gTile, sx, sy);
-                }
                 if (m.isOutdoor) {
-                    // Automatic raised stone kerb where road meets pavement/cobble
-                    if (gt === 'asphalt' || gt === 'asphalt_dash_h' || gt === 'asphalt_dash_v') {
-                        const up = m.ground[y - 1]?.[x];
-                        const dn = m.ground[y + 1]?.[x];
-                        if (up === 'pavement' || up === 'cobble' || up === 'cobble_warm') {
-                            ctx.fillStyle = '#e2dfd7';
-                            ctx.fillRect(sx, sy, TILE_SIZE, 3);
-                            ctx.fillStyle = 'rgba(0,0,0,0.28)';
-                            ctx.fillRect(sx, sy + 3, TILE_SIZE, 2);
-                        }
-                        if (dn === 'pavement' || dn === 'cobble' || dn === 'cobble_warm') {
-                            ctx.fillStyle = '#9e9b93';
-                            ctx.fillRect(sx, sy + TILE_SIZE - 3, TILE_SIZE, 3);
-                        }
+                    const handled = drawOutdoorGroundTile(ctx, m, this.sprites, x, y, sx, sy, this.animClock);
+                    if (!handled) {
+                        ctx.drawImage(this.atlas.getTile(gt, animFrame, isDusk), sx, sy);
                     }
-                    // Soft grassy border blend where grass meets cobble/pavement
-                    if (gt === 'cobble_warm' || gt === 'cobble' || gt === 'pavement') {
-                        if (m.ground[y - 1]?.[x] === 'grass') {
-                            ctx.fillStyle = 'rgba(46, 108, 49, 0.22)';
-                            ctx.fillRect(sx, sy, TILE_SIZE, 3);
-                        }
-                        if (m.ground[y + 1]?.[x] === 'grass') {
-                            ctx.fillStyle = 'rgba(46, 108, 49, 0.22)';
-                            ctx.fillRect(sx, sy + TILE_SIZE - 3, TILE_SIZE, 3);
-                        }
-                    }
+                    drawTerrainTransitions(ctx, m, this.sprites, x, y, sx, sy);
                 }
                 else {
+                    ctx.drawImage(this.atlas.getTile(gt, animFrame, isDusk), sx, sy);
                     // Interior wall base shadow for warm depth!
                     if (y > 0 && m.ground[y - 1][x].startsWith('wall_int_') && !gt.startsWith('wall_int_') && gt !== 'void') {
                         ctx.fillStyle = 'rgba(15, 23, 42, 0.22)';
                         ctx.fillRect(sx, sy, TILE_SIZE, 7);
                     }
                 }
-                // Non-tree, non-market-stall overlay props (trees & stalls are Y-sorted illustrated sprites!)
+                // Non-Y-sorted overlay props (trees, stalls & ornate street furniture are Y-sorted below!)
                 const ov = m.overlay[y][x];
-                if (ov && ov !== 'tree_oak' && !ov.startsWith('stall_')) {
+                if (ov && ov !== 'tree_oak' && !ov.startsWith('stall_') && !(m.isOutdoor && ORNATE_Y_SORTED.has(ov))) {
                     const oTile = this.atlas.getTile(ov, animFrame, isDusk);
                     ctx.drawImage(oTile, sx, sy);
+                }
+            }
+        }
+        // Animated swimming mallard ducks on Caldecott Park pond!
+        if (m.isOutdoor) {
+            const pondCx = 33 * TILE_SIZE - camX;
+            const pondCy = 7 * TILE_SIZE - camY;
+            if (pondCx > -180 && pondCx < VIEW_W + 180 && pondCy > -120 && pondCy < VIEW_H + 120) {
+                for (const [phase, radX, radY] of [[0, 64, 24], [2.8, 42, 18]]) {
+                    const ang = this.animClock * 0.45 + phase;
+                    const dx = pondCx + Math.cos(ang) * radX;
+                    const dy = pondCy + Math.sin(ang) * radY;
+                    const facingR = -Math.sin(ang) >= 0;
+                    ctx.fillStyle = 'rgba(186, 230, 253, 0.5)';
+                    ctx.beginPath();
+                    ctx.ellipse(dx, dy + 4, 9, 3, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.fillStyle = '#92400e';
+                    ctx.beginPath();
+                    ctx.ellipse(dx, dy, 6, 4, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.fillStyle = '#15803d'; // emerald mallard head
+                    ctx.beginPath();
+                    ctx.arc(dx + (facingR ? 5 : -5), dy - 3, 3, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.fillStyle = '#facc15'; // tiny yellow bill
+                    ctx.fillRect(dx + (facingR ? 7 : -10), dy - 3.5, 3, 2);
                 }
             }
         }
@@ -1518,11 +1515,45 @@ export class RugbyGameEngine {
                 });
             }
         }
-        // Lush English Oak Trees & Illustrated Outdoor Market Stalls!
+        // Lush English Oak Trees, Ornate UK Street Furniture & Illustrated Outdoor Market Stalls!
         for (let y = startRow; y <= endRow; y++) {
             for (let x = startCol; x <= endCol; x++) {
+                // Flashing UK Belisha Beacons cleanly on pavement corners beside Zebra Crossings (never inside a road lane!)
+                if (m.isOutdoor && m.ground[y][x] === 'zebra_h') {
+                    const isLeftEdge = m.ground[y]?.[x - 1] !== 'zebra_h';
+                    const isTopRow = m.ground[y - 1]?.[x] !== 'zebra_h';
+                    const isBotRow = m.ground[y + 1]?.[x] !== 'zebra_h';
+                    if (isLeftEdge && isTopRow && m.ground[y - 1]?.[x] !== 'asphalt') {
+                        const bx = x * TILE_SIZE - camX - 10;
+                        const by = (y - 1) * TILE_SIZE - camY + 4;
+                        drawables.push({
+                            sortY: y * TILE_SIZE,
+                            draw: () => drawBelishaBeacon(ctx, bx, by, this.animClock)
+                        });
+                    }
+                    if (isLeftEdge && isBotRow) {
+                        const southTile = m.ground[y + 1]?.[x];
+                        const southIsRoad = southTile === 'asphalt' || southTile === 'asphalt_dash_v';
+                        const bx = southIsRoad ? (x - 1) * TILE_SIZE - camX - 10 : x * TILE_SIZE - camX - 10;
+                        const by = (y + 1) * TILE_SIZE - camY + 2;
+                        drawables.push({
+                            sortY: (y + 2) * TILE_SIZE,
+                            draw: () => drawBelishaBeacon(ctx, bx, by, this.animClock)
+                        });
+                    }
+                }
                 const ov = m.overlay[y][x];
-                if (ov === 'tree_oak') {
+                if (ov && m.isOutdoor && ORNATE_Y_SORTED.has(ov)) {
+                    const sx = x * TILE_SIZE - camX;
+                    const sy = y * TILE_SIZE - camY;
+                    drawables.push({
+                        sortY: (y + 1) * TILE_SIZE - 2,
+                        draw: () => {
+                            drawOrnateStreetProp(ctx, ov, sx, sy, isDusk, this.animClock);
+                        }
+                    });
+                }
+                else if (ov === 'tree_oak') {
                     const cx = x * TILE_SIZE - camX + 16;
                     const baseY = (y + 1) * TILE_SIZE - camY;
                     drawables.push({

@@ -180,8 +180,8 @@ export function buildOverworld() {
     for (let x = 9; x <= 70; x++)
         ground[67][x] = 'asphalt_dash_h';
     for (let y = 66; y <= 69; y++) {
-        ground[y][27] = 'zebra_h';
-        ground[y][28] = 'zebra_h';
+        ground[y][29] = 'zebra_h';
+        ground[y][30] = 'zebra_h';
         ground[y][46] = 'zebra_h';
         ground[y][47] = 'zebra_h';
     }
@@ -600,14 +600,15 @@ export function buildOverworld() {
     putO(55, 42, 'stall_craft');
     putO(54, 45, 'stall_food');
     putO(55, 45, 'stall_food');
-    // Street Furniture: Victorian Lamp Posts, Red UK Postboxes, Benches, Planters, Heritage Blue Plaques
+    // Street Furniture: Ornate Victorian Lamp Posts (with flower baskets!), Red UK Postboxes, Benches, Stone Planters & Town Trees!
     for (const [lx, ly] of [
         [47, 38], [52, 38], [47, 46], [52, 46],
         [45, 50], [49, 55], [45, 62],
         [29, 44], [33, 54], [29, 63],
-        [58, 33], [69, 33], [79, 33],
+        [58, 33], [69, 33], [79, 33], [87, 33],
         [65, 42], [73, 42], [82, 42],
-        [24, 65], [38, 65]
+        [24, 65], [38, 65], [56, 65],
+        [47, 25], [53, 29], [20, 38], [28, 38]
     ]) {
         putO(lx, ly, 'lamp_post');
     }
@@ -617,6 +618,38 @@ export function buildOverworld() {
     putO(53, 46, 'bench');
     putO(48, 37, 'planter');
     putO(51, 37, 'planter');
+    // Charming Town-Centre Pocket Gardens & Street Dressing (turns bare grey paving pockets into lush Rugby civic spaces!)
+    // East Regent St / Churchside pocket plaza (x=80..90, y=38..41)
+    fillG(81, 38, 89, 41, 'grass', false);
+    ground[39][83] = 'grass_flower';
+    ground[40][87] = 'grass_flower';
+    putO(82, 39, 'tree_oak');
+    putO(88, 39, 'tree_oak');
+    putO(85, 40, 'bench');
+    putO(80, 39, 'planter');
+    putO(90, 39, 'planter');
+    // West Market Mall / Chapel St leafy boulevard pocket (x=10..14, y=24..36)
+    fillG(6, 22, 13, 35, 'grass', false);
+    ground[25][9] = 'grass_flower';
+    ground[31][11] = 'grass_flower';
+    putO(8, 24, 'tree_oak');
+    putO(11, 29, 'tree_oak');
+    putO(8, 33, 'tree_oak');
+    putO(14, 37, 'planter');
+    putO(18, 37, 'bench');
+    putO(22, 37, 'planter');
+    // Evreux Way leafy boulevard planters along north edge of Rugby Central & Bank St
+    for (const [px, py] of [[18, 20], [28, 20], [38, 20], [44, 20], [58, 20], [68, 20], [88, 20]]) {
+        putO(px, py, 'planter');
+    }
+    // High Street & Little Church Street pocket greenery (between Rare Finds & Lawrence Sheriff St)
+    putO(56, 62, 'planter');
+    putO(58, 62, 'bench');
+    putO(60, 62, 'planter');
+    putO(42, 62, 'planter');
+    putO(42, 64, 'bench');
+    putO(24, 56, 'planter');
+    putO(26, 56, 'bench');
     // Blue Heritage Plaque: Sir Norman Lockyer (Sheep Street!)
     putO(28, 54, 'plaque_post');
     inspectables.push({

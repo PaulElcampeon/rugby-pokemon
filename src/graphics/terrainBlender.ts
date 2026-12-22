@@ -1,0 +1,784 @@
+import { GameMap, TileId } from '../types.js';
+import { TILE_SIZE } from './pixelArt.js';
+import { SpriteLibrary } from './spriteLibrary.js';
+
+const ROAD_SET = new Set<TileId>(['asphalt', 'asphalt_dash_h', 'asphalt_dash_v', 'zebra_h', 'zebra_v']);
+const WALKWAY_SET = new Set<TileId>(['pavement', 'cobble', 'cobble_warm']);
+const GRASS_SET = new Set<TileId>(['grass', 'grass_flower', 'tall_grass', 'pitch_grass', 'pitch_line_h', 'pitch_line_v', 'pitch_center']);
+
+function hash2d(x: number, y: number): number {
+  let n = Math.imul(x, 374761393) + Math.imul(y, 668265263);
+  n = Math.imul(n ^ (n >>> 13), 1274126177);
+  return ((n ^ (n >>> 16)) >>> 0) / 4294967295;
+}
+
+export function isRoadTile(t: TileId | undefined): boolean {
+  return t !== undefined && ROAD_SET.has(t);
+}
+
+export function isWalkwayTile(t: TileId | undefined): boolean {
+  return t !== undefined && WALKWAY_SET.has(t);
+}
+
+export function isGrassTile(t: TileId | undefined): boolean {
+  return t !== undefined && GRASS_SET.has(t);
+}
+
+// Renders seamless painterly base terrain + architectural kerbs, UK double-yellow lines,
+// zebra crossings + tactile paving, organic grass-over-stone edges, feathered stone transitions,
+// lush swaying tall grass, and the Caldecott Park duck pond!
+export function drawOutdoorGroundTile(
+  ctx: CanvasRenderingContext2D,
+  map: GameMap,
+  sprites: SpriteLibrary,
+  x: number,
+  y: number,
+  sx: number,
+  sy: number,
+  animClock: number
+): boolean {
+  const gt = map.ground[y][x];
+  const grassTex = sprites.get('tile_grass');
+  const cobbleWarmTex = sprites.get('tile_cobble_warm');
+  const cobbleGreyTex = sprites.get('tile_cobble_grey');
+  const pavementTex = sprites.get('tile_pavement');
+  const asphaltTex = sprites.get('tile_asphalt');
+
+  const tx = (x & 3) * 32;
+  const ty = (y & 3) * 32;
+
+  const drawTex = (img: HTMLImageElement | null, fallbackColor: string) => {
+    if (img) {
+      ctx.drawImage(img, tx, ty, 32, 32, sx, sy, 32, 32);
+    } else {
+      ctx.fillStyle = fallbackColor;
+      ctx.fillRect(sx, sy, 32, 32);
+    }
+  };
+
+  // 1. Base Painterly Surface
+  if (gt === 'grass' || gt === 'grass_flower' || gt === 'tall_grass') {
+    drawTex(grassTex, '#5cb85c');
+    if (gt === 'grass_flower') {
+      drawMeadowFlowers(ctx, x, y, sx, sy, animClock);
+    } else if (gt === 'tall_grass') {
+      drawOrganicTallGrass(ctx, map, x, y, sx, sy, animClock);
+    }
+    return true;
+  }
+
+  if (gt === 'pitch_grass' || gt === 'pitch_line_h' || gt === 'pitch_line_v' || gt === 'pitch_center') {
+    drawTex(grassTex, '#45a849');
+    // Subtle mowed alternating turf bands on The Close!
+    ctx.fillStyle = x % 2 === 0 ? 'rgba(34, 197, 94, 0.16)' : 'rgba(21, 128, 61, 0.12)';
+    ctx.fillRect(sx, sy, 32, 32);
+    // Crisp chalk pitch markings
+    if (gt === 'pitch_line_h') {
+      ctx.fillStyle = 'rgba(248, 250, 252, 0.88)';
+      ctx.fillRect(sx, sy + 14, 32, 4);
+    } else if (gt === 'pitch_line_v') {
+      ctx.fillStyle = 'rgba(248, 250, 252, 0.88)';
+      ctx.fillRect(sx + 14, sy, 4, 32);
+    } else if (gt === 'pitch_center') {
+      ctx.fillStyle = 'rgba(248, 250, 252, 0.88)';
+      ctx.fillRect(sx + 14, sy, 4, 32);
+      ctx.strokeStyle = 'rgba(248, 250, 252, 0.88)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(sx + 16, sy + 16, 10, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    return true;
+  }
+
+  if (gt === 'cobble_warm') {
+    drawTex(cobbleWarmTex, '#d2c0a5');
+    return true;
+  }
+
+  if (gt === 'cobble') {
+    drawTex(cobbleGreyTex, '#9a968e');
+    return true;
+  }
+
+  if (gt === 'pavement') {
+    drawTex(pavementTex, '#cfcbc2');
+    // Subtle buff blister tactile paving right at Zebra Crossing curbs!
+    const up = map.ground[y - 1]?.[x];
+    const dn = map.ground[y + 1]?.[x];
+    if (up === 'zebra_h' || dn === 'zebra_h') {
+      const py = up === 'zebra_h' ? sy + 3 : sy + 20;
+      ctx.fillStyle = '#dec99b';
+      ctx.fillRect(sx + 2, py, 28, 9);
+      ctx.fillStyle = '#b89f6d';
+      for (let bx = sx + 5; bx < sx + 29; bx += 5) {
+        ctx.fillRect(bx, py + 2, 2, 2);
+        ctx.fillRect(bx, py + 6, 2, 2);
+      }
+    }
+    return true;
+  }
+
+  if (isRoadTile(gt)) {
+    drawTex(asphaltTex, '#3d434f');
+    // Subtle weathered road wheel-track patina
+    const upIsRoad = isRoadTile(map.ground[y - 1]?.[x]);
+    const dnIsRoad = isRoadTile(map.ground[y + 1]?.[x]);
+    const ltIsRoad = isRoadTile(map.ground[y]?.[x - 1]);
+    const rtIsRoad = isRoadTile(map.ground[y]?.[x + 1]);
+
+    if (upIsRoad && dnIsRoad && !ltIsRoad) {
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.10)';
+      ctx.fillRect(sx + 10, sy, 12, 32);
+    }
+
+    // Authentic UK Road Markings
+    if (gt === 'asphalt_dash_h' && !(upIsRoad && dnIsRoad && ltIsRoad && rtIsRoad)) {
+      // Stop dashes cleanly right before zebra crossings!
+      const nearZebra = map.ground[y]?.[x - 1] === 'zebra_h' || map.ground[y]?.[x + 1] === 'zebra_h';
+      if (!nearZebra) {
+        ctx.fillStyle = 'rgba(241, 245, 249, 0.82)';
+        ctx.fillRect(sx + 5, sy + 14, 18, 3);
+      }
+    } else if (gt === 'asphalt_dash_v') {
+      const nearHoriz = map.ground[y - 1]?.[x] === 'asphalt_dash_h' || map.ground[y + 1]?.[x] === 'asphalt_dash_h';
+      if (!nearHoriz) {
+        ctx.fillStyle = 'rgba(241, 245, 249, 0.82)';
+        ctx.fillRect(sx + 14, sy + 5, 3, 18);
+      }
+    } else if (gt === 'zebra_h') {
+      // Crisp slightly-weathered British Zebra Crossing stripes!
+      ctx.fillStyle = 'rgba(248, 250, 252, 0.90)';
+      ctx.fillRect(sx + 3, sy + 3, 26, 6);
+      ctx.fillRect(sx + 3, sy + 13, 26, 6);
+      ctx.fillRect(sx + 3, sy + 23, 26, 6);
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.25)';
+      ctx.fillRect(sx + 3, sy + 8, 26, 1);
+      ctx.fillRect(sx + 3, sy + 18, 26, 1);
+      ctx.fillRect(sx + 3, sy + 28, 26, 1);
+    } else if (gt === 'zebra_v') {
+      ctx.fillStyle = 'rgba(248, 250, 252, 0.90)';
+      ctx.fillRect(sx + 3, sy + 3, 6, 26);
+      ctx.fillRect(sx + 13, sy + 3, 6, 26);
+      ctx.fillRect(sx + 23, sy + 3, 6, 26);
+    }
+
+    return true;
+  }
+
+  if (gt === 'water') {
+    drawParkPondTile(ctx, map, x, y, sx, sy, animClock);
+    return true;
+  }
+
+  return false;
+}
+
+// Pass 2: Seamless Edge Transitions, Raised Stone Kerbs, Double-Yellow UK Lines,
+// Organic Grass Overhangs & Soft Stone Borders!
+export function drawTerrainTransitions(
+  ctx: CanvasRenderingContext2D,
+  map: GameMap,
+  sprites: SpriteLibrary,
+  x: number,
+  y: number,
+  sx: number,
+  sy: number
+) {
+  const gt = map.ground[y][x];
+  const up = map.ground[y - 1]?.[x];
+  const dn = map.ground[y + 1]?.[x];
+  const lt = map.ground[y]?.[x - 1];
+  const rt = map.ground[y]?.[x + 1];
+
+  // =========================================================
+  // A. ARCHITECTURAL STONE KERBS & UK DOUBLE-YELLOW LINES ON ROADS!
+  // =========================================================
+  if (isRoadTile(gt)) {
+    const isZebra = gt === 'zebra_h' || gt === 'zebra_v';
+
+    // North Kerb (where road meets pavement/walkway/grass above)
+    if (up && !isRoadTile(up)) {
+      ctx.fillStyle = '#ddd7cb'; // light chamfered Yorkstone kerbstone
+      ctx.fillRect(sx, sy, 32, 4);
+      ctx.fillStyle = '#b4ada0';
+      ctx.fillRect(sx, sy + 4, 32, 2);
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.34)'; // recessed road gutter shadow
+      ctx.fillRect(sx, sy + 6, 32, 3);
+      // Individual kerbstone joints
+      ctx.fillStyle = 'rgba(71, 85, 105, 0.35)';
+      ctx.fillRect(sx + 15, sy, 1, 6);
+      ctx.fillRect(sx + 31, sy, 1, 6);
+      // Periodic British cast-iron storm drain grate!
+      if (!isZebra && x % 9 === 3) {
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(sx + 8, sy + 5, 14, 5);
+        ctx.fillStyle = '#475569';
+        for (let gx = sx + 10; gx <= sx + 20; gx += 3) ctx.fillRect(gx, sy + 6, 1, 3);
+      }
+      // Subtle British double-yellow edge lines!
+      if (!isZebra) {
+        ctx.fillStyle = 'rgba(234, 179, 8, 0.72)';
+        ctx.fillRect(sx, sy + 10, 32, 1.5);
+        ctx.fillRect(sx, sy + 13, 32, 1.5);
+      }
+    }
+
+    // South Kerb
+    if (dn && !isRoadTile(dn)) {
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.28)';
+      ctx.fillRect(sx, sy + 24, 32, 3);
+      ctx.fillStyle = '#c4beb2';
+      ctx.fillRect(sx, sy + 27, 32, 2);
+      ctx.fillStyle = '#e0dad0';
+      ctx.fillRect(sx, sy + 29, 32, 3);
+      ctx.fillStyle = 'rgba(71, 85, 105, 0.35)';
+      ctx.fillRect(sx + 15, sy + 27, 1, 5);
+      if (!isZebra) {
+        ctx.fillStyle = 'rgba(234, 179, 8, 0.72)';
+        ctx.fillRect(sx, sy + 18.5, 32, 1.5);
+        ctx.fillRect(sx, sy + 21.5, 32, 1.5);
+      }
+    }
+
+    // West Kerb (e.g. North Street!)
+    if (lt && !isRoadTile(lt)) {
+      ctx.fillStyle = '#ddd7cb';
+      ctx.fillRect(sx, sy, 4, 32);
+      ctx.fillStyle = '#b4ada0';
+      ctx.fillRect(sx + 4, sy, 2, 32);
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.30)';
+      ctx.fillRect(sx + 6, sy, 3, 32);
+      if (!isZebra) {
+        ctx.fillStyle = 'rgba(234, 179, 8, 0.72)';
+        ctx.fillRect(sx + 10, sy, 1.5, 32);
+        ctx.fillRect(sx + 13, sy, 1.5, 32);
+      }
+    }
+
+    // East Kerb
+    if (rt && !isRoadTile(rt)) {
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.26)';
+      ctx.fillRect(sx + 24, sy, 3, 32);
+      ctx.fillStyle = '#c4beb2';
+      ctx.fillRect(sx + 27, sy, 2, 32);
+      ctx.fillStyle = '#e0dad0';
+      ctx.fillRect(sx + 29, sy, 3, 32);
+      if (!isZebra) {
+        ctx.fillStyle = 'rgba(234, 179, 8, 0.72)';
+        ctx.fillRect(sx + 18.5, sy, 1.5, 32);
+        ctx.fillRect(sx + 21.5, sy, 1.5, 32);
+      }
+    }
+
+    // Rounded Kerb Corner Fillets at Road T-Junctions!
+    const ul = map.ground[y - 1]?.[x - 1];
+    const ur = map.ground[y - 1]?.[x + 1];
+    const dl = map.ground[y + 1]?.[x - 1];
+    const dr = map.ground[y + 1]?.[x + 1];
+    ctx.fillStyle = '#ddd7cb';
+    if (up && isRoadTile(up) && lt && isRoadTile(lt) && ul && !isRoadTile(ul)) {
+      ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + 9, sy); ctx.quadraticCurveTo(sx, sy, sx, sy + 9); ctx.fill();
+    }
+    if (up && isRoadTile(up) && rt && isRoadTile(rt) && ur && !isRoadTile(ur)) {
+      ctx.beginPath(); ctx.moveTo(sx + 32, sy); ctx.lineTo(sx + 23, sy); ctx.quadraticCurveTo(sx + 32, sy, sx + 32, sy + 9); ctx.fill();
+    }
+    if (dn && isRoadTile(dn) && lt && isRoadTile(lt) && dl && !isRoadTile(dl)) {
+      ctx.beginPath(); ctx.moveTo(sx, sy + 32); ctx.lineTo(sx + 9, sy + 32); ctx.quadraticCurveTo(sx, sy + 32, sx, sy + 23); ctx.fill();
+    }
+    if (dn && isRoadTile(dn) && rt && isRoadTile(rt) && dr && !isRoadTile(dr)) {
+      ctx.beginPath(); ctx.moveTo(sx + 32, sy + 32); ctx.lineTo(sx + 23, sy + 32); ctx.quadraticCurveTo(sx + 32, sy + 32, sx + 32, sy + 23); ctx.fill();
+    }
+    return;
+  }
+
+  // =========================================================
+  // B. SEAMLESS WALKWAY BLENDING (COBBLE WARM <-> COBBLE GREY <-> PAVEMENT!)
+  // =========================================================
+  if (isWalkwayTile(gt)) {
+    const drawStoneSeam = (side: 'n' | 's' | 'w' | 'e', neighbor: TileId | undefined) => {
+      if (!neighbor || neighbor === gt || !isWalkwayTile(neighbor)) return;
+      // Draw a soft feathered stone edging strip & gentle shadow bevel so surfaces blend harmoniously!
+      if (side === 'n') {
+        const g = ctx.createLinearGradient(sx, sy, sx, sy + 10);
+        g.addColorStop(0, 'rgba(78, 72, 62, 0.30)');
+        g.addColorStop(0.35, 'rgba(218, 210, 194, 0.55)');
+        g.addColorStop(1, 'rgba(218, 210, 194, 0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(sx, sy, 32, 10);
+        ctx.fillStyle = 'rgba(235, 228, 215, 0.55)';
+        ctx.fillRect(sx, sy, 32, 2);
+      } else if (side === 's') {
+        const g = ctx.createLinearGradient(sx, sy + 32, sx, sy + 22);
+        g.addColorStop(0, 'rgba(78, 72, 62, 0.28)');
+        g.addColorStop(0.35, 'rgba(218, 210, 194, 0.45)');
+        g.addColorStop(1, 'rgba(218, 210, 194, 0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(sx, sy + 22, 32, 10);
+      } else if (side === 'w') {
+        const g = ctx.createLinearGradient(sx, sy, sx + 10, sy);
+        g.addColorStop(0, 'rgba(78, 72, 62, 0.30)');
+        g.addColorStop(0.35, 'rgba(218, 210, 194, 0.55)');
+        g.addColorStop(1, 'rgba(218, 210, 194, 0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(sx, sy, 10, 32);
+        ctx.fillStyle = 'rgba(235, 228, 215, 0.50)';
+        ctx.fillRect(sx, sy, 2, 32);
+      } else {
+        const g = ctx.createLinearGradient(sx + 32, sy, sx + 22, sy);
+        g.addColorStop(0, 'rgba(78, 72, 62, 0.28)');
+        g.addColorStop(0.35, 'rgba(218, 210, 194, 0.45)');
+        g.addColorStop(1, 'rgba(218, 210, 194, 0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(sx + 22, sy, 10, 32);
+      }
+    };
+
+    drawStoneSeam('n', up);
+    drawStoneSeam('s', dn);
+    drawStoneSeam('w', lt);
+    drawStoneSeam('e', rt);
+
+    // =========================================================
+    // C. ORGANIC GRASS-OVER-STONE EDGE OVERHANGS! (Caldecott Park, Churchyard, Close)
+    // =========================================================
+    const drawGrassTuftEdge = (side: 'n' | 's' | 'w' | 'e', neighbor: TileId | undefined) => {
+      if (!neighbor || !isGrassTile(neighbor)) return;
+      const seed = Math.floor(hash2d(x * 3, y * 5) * 100);
+      if (side === 'n') {
+        // Subtle earthy stone border
+        ctx.fillStyle = 'rgba(74, 58, 38, 0.24)';
+        ctx.fillRect(sx, sy, 32, 4);
+        // Organic scalloped grass overhang tufts!
+        for (let i = 0; i < 4; i++) {
+          const cx = sx + 4 + i * 8 + ((seed + i) % 3 - 1);
+          const r = 4.5 + ((seed + i * 7) % 3);
+          ctx.fillStyle = '#3b823c';
+          ctx.beginPath(); ctx.arc(cx, sy + 1, r, 0, Math.PI); ctx.fill();
+          ctx.fillStyle = '#5cb85c';
+          ctx.beginPath(); ctx.arc(cx, sy, r - 1.5, 0, Math.PI); ctx.fill();
+        }
+      } else if (side === 's') {
+        ctx.fillStyle = 'rgba(74, 58, 38, 0.24)';
+        ctx.fillRect(sx, sy + 28, 32, 4);
+        for (let i = 0; i < 4; i++) {
+          const cx = sx + 4 + i * 8 + ((seed + i) % 3 - 1);
+          const r = 4.5 + ((seed + i * 5) % 3);
+          ctx.fillStyle = '#3b823c';
+          ctx.beginPath(); ctx.arc(cx, sy + 31, r, Math.PI, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#62bf5e';
+          ctx.beginPath(); ctx.arc(cx, sy + 32, r - 1.5, Math.PI, Math.PI * 2); ctx.fill();
+        }
+      } else if (side === 'w') {
+        ctx.fillStyle = 'rgba(74, 58, 38, 0.22)';
+        ctx.fillRect(sx, sy, 4, 32);
+        for (let i = 0; i < 4; i++) {
+          const cy = sy + 4 + i * 8;
+          const r = 4.5 + ((seed + i * 3) % 3);
+          ctx.fillStyle = '#3b823c';
+          ctx.beginPath(); ctx.arc(sx + 1, cy, r, -Math.PI / 2, Math.PI / 2); ctx.fill();
+          ctx.fillStyle = '#5cb85c';
+          ctx.beginPath(); ctx.arc(sx, cy, r - 1.5, -Math.PI / 2, Math.PI / 2); ctx.fill();
+        }
+      } else {
+        ctx.fillStyle = 'rgba(74, 58, 38, 0.22)';
+        ctx.fillRect(sx + 28, sy, 4, 32);
+        for (let i = 0; i < 4; i++) {
+          const cy = sy + 4 + i * 8;
+          const r = 4.5 + ((seed + i * 9) % 3);
+          ctx.fillStyle = '#3b823c';
+          ctx.beginPath(); ctx.arc(sx + 31, cy, r, Math.PI / 2, Math.PI * 1.5); ctx.fill();
+          ctx.fillStyle = '#5cb85c';
+          ctx.beginPath(); ctx.arc(sx + 32, cy, r - 1.5, Math.PI / 2, Math.PI * 1.5); ctx.fill();
+        }
+      }
+    };
+
+    drawGrassTuftEdge('n', up);
+    drawGrassTuftEdge('s', dn);
+    drawGrassTuftEdge('w', lt);
+    drawGrassTuftEdge('e', rt);
+  }
+
+  // Silence unused warning for future texture-blending extensions
+  void sprites;
+}
+
+function drawMeadowFlowers(ctx: CanvasRenderingContext2D, x: number, y: number, sx: number, sy: number, animClock: number) {
+  const sway = Math.sin(animClock * 2.2 + x + y) * 1.2;
+  const h = hash2d(x, y);
+  const petals = h > 0.6 ? ['#ffffff', '#fef08a'] : h > 0.3 ? ['#f472b6', '#ffffff'] : ['#fbbf24', '#f43f5e'];
+  const spots: [number, number, string][] = [
+    [8 + sway, 9, petals[0]],
+    [22 - sway, 13, petals[1]],
+    [13 + sway, 23, petals[1]],
+    [25 - sway, 24, petals[0]]
+  ];
+  for (const [fx, fy, col] of spots) {
+    ctx.fillStyle = '#2d7d36';
+    ctx.fillRect(sx + fx, sy + fy + 2, 1.5, 4);
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    ctx.arc(sx + fx + 0.5, sy + fy, 2.6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#facc15';
+    ctx.fillRect(sx + fx, sy + fy - 0.5, 1.5, 1.5);
+  }
+}
+
+function drawOrganicTallGrass(
+  ctx: CanvasRenderingContext2D,
+  map: GameMap,
+  x: number,
+  y: number,
+  sx: number,
+  sy: number,
+  animClock: number
+) {
+  // Soft organic shady wildflower-meadow patch (blends naturally into meadow grass!)
+  const upTall = map.ground[y - 1]?.[x] === 'tall_grass';
+  const dnTall = map.ground[y + 1]?.[x] === 'tall_grass';
+  const ltTall = map.ground[y]?.[x - 1] === 'tall_grass';
+  const rtTall = map.ground[y]?.[x + 1] === 'tall_grass';
+
+  const padL = ltTall ? 0 : 4;
+  const padR = rtTall ? 0 : 4;
+  const padT = upTall ? 0 : 4;
+  const padB = dnTall ? 0 : 3;
+
+  // Soft mossy meadow floor cushion
+  ctx.fillStyle = 'rgba(22, 101, 52, 0.28)';
+  ctx.beginPath();
+  ctx.roundRect(sx + padL, sy + padT, 32 - padL - padR, 32 - padT - padB, 8);
+  ctx.fill();
+
+  const sway = Math.sin(animClock * 2.6 + x * 0.7 + y * 0.5) * 1.8;
+  const seed = hash2d(x, y);
+
+  // Layered lush swaying blades (varied organically per tile — zero rigid grid look!)
+  for (let row = 0; row < 2; row++) {
+    const baseY = sy + 14 + row * 14 - (row === 1 && !dnTall ? 2 : 0);
+    for (let i = 0; i < 4; i++) {
+      const bx = sx + 5 + i * 7 + ((seed * 13 + i * 3) % 3 - 1);
+      if (bx < sx + padL + 1 || bx > sx + 30 - padR) continue;
+      // Dark shadow blade
+      ctx.strokeStyle = '#165b27';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(bx, baseY);
+      ctx.quadraticCurveTo(bx - 1 + sway * 0.6, baseY - 6, bx - 2 + sway, baseY - 12);
+      ctx.stroke();
+      // Sunlit vibrant blade tip
+      ctx.strokeStyle = '#4ade80';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(bx + 2, baseY);
+      ctx.quadraticCurveTo(bx + 2 + sway * 0.5, baseY - 5, bx + 3 + sway, baseY - 10);
+      ctx.stroke();
+    }
+  }
+  // Occasional tiny wild buttercup in tall grass!
+  if (seed > 0.72) {
+    ctx.fillStyle = '#fde047';
+    ctx.beginPath();
+    ctx.arc(sx + 16 + sway * 0.5, sy + 14, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function drawParkPondTile(
+  ctx: CanvasRenderingContext2D,
+  map: GameMap,
+  x: number,
+  y: number,
+  sx: number,
+  sy: number,
+  animClock: number
+) {
+  const upW = map.ground[y - 1]?.[x] === 'water';
+  const dnW = map.ground[y + 1]?.[x] === 'water';
+  const ltW = map.ground[y]?.[x - 1] === 'water';
+  const rtW = map.ground[y]?.[x + 1] === 'water';
+
+  // Rich Caldecott Park turquoise water gradient
+  ctx.fillStyle = '#2580bd';
+  ctx.fillRect(sx, sy, 32, 32);
+
+  // Shallow sandy/pebble shoreline + lush grassy rounded corners where pond meets park grass!
+  if (!upW) {
+    ctx.fillStyle = '#5cb85c';
+    ctx.fillRect(sx, sy, 32, 5);
+    ctx.fillStyle = '#c4b189';
+    ctx.fillRect(sx, sy + 4, 32, 4);
+    ctx.fillStyle = '#60b8e6';
+    ctx.fillRect(sx, sy + 8, 32, 5);
+    // Natural shoreline pebbles
+    ctx.fillStyle = '#94a3b8';
+    ctx.beginPath(); ctx.ellipse(sx + 9, sy + 6, 3.5, 2, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#a8a29e';
+    ctx.beginPath(); ctx.ellipse(sx + 23, sy + 6.5, 3, 2, 0, 0, Math.PI * 2); ctx.fill();
+  }
+  if (!dnW) {
+    ctx.fillStyle = '#60b8e6';
+    ctx.fillRect(sx, sy + 20, 32, 4);
+    ctx.fillStyle = '#c4b189';
+    ctx.fillRect(sx, sy + 24, 32, 4);
+    ctx.fillStyle = '#5cb85c';
+    ctx.fillRect(sx, sy + 28, 32, 4);
+    ctx.fillStyle = '#94a3b8';
+    ctx.beginPath(); ctx.ellipse(sx + 13, sy + 26, 3.5, 2, 0, 0, Math.PI * 2); ctx.fill();
+  }
+  if (!ltW) {
+    ctx.fillStyle = '#5cb85c';
+    ctx.fillRect(sx, sy, 5, 32);
+    ctx.fillStyle = '#c4b189';
+    ctx.fillRect(sx + 4, sy, 4, 32);
+    ctx.fillStyle = '#60b8e6';
+    ctx.fillRect(sx + 8, sy, 4, 32);
+  }
+  if (!rtW) {
+    ctx.fillStyle = '#60b8e6';
+    ctx.fillRect(sx + 20, sy, 4, 32);
+    ctx.fillStyle = '#c4b189';
+    ctx.fillRect(sx + 24, sy, 4, 32);
+    ctx.fillStyle = '#5cb85c';
+    ctx.fillRect(sx + 28, sy, 4, 32);
+  }
+  // Organic rounded grassy outer corners so the duck pond feels natural instead of boxy!
+  ctx.fillStyle = '#5cb85c';
+  if (!upW && !ltW) {
+    ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + 18, sy); ctx.quadraticCurveTo(sx + 4, sy + 4, sx, sy + 18); ctx.fill();
+    ctx.fillStyle = '#64748b'; ctx.beginPath(); ctx.ellipse(sx + 10, sy + 10, 5, 3.5, -0.5, 0, Math.PI * 2); ctx.fill();
+  }
+  if (!upW && !rtW) {
+    ctx.beginPath(); ctx.moveTo(sx + 32, sy); ctx.lineTo(sx + 14, sy); ctx.quadraticCurveTo(sx + 28, sy + 4, sx + 32, sy + 18); ctx.fill();
+    ctx.fillStyle = '#64748b'; ctx.beginPath(); ctx.ellipse(sx + 22, sy + 10, 5, 3.5, 0.5, 0, Math.PI * 2); ctx.fill();
+  }
+  if (!dnW && !ltW) {
+    ctx.beginPath(); ctx.moveTo(sx, sy + 32); ctx.lineTo(sx + 18, sy + 32); ctx.quadraticCurveTo(sx + 4, sy + 28, sx, sy + 14); ctx.fill();
+    ctx.fillStyle = '#64748b'; ctx.beginPath(); ctx.ellipse(sx + 10, sy + 22, 5, 3.5, 0.5, 0, Math.PI * 2); ctx.fill();
+  }
+  if (!dnW && !rtW) {
+    ctx.beginPath(); ctx.moveTo(sx + 32, sy + 32); ctx.lineTo(sx + 14, sy + 32); ctx.quadraticCurveTo(sx + 28, sy + 28, sx + 32, sy + 14); ctx.fill();
+    ctx.fillStyle = '#64748b'; ctx.beginPath(); ctx.ellipse(sx + 22, sy + 22, 5, 3.5, -0.5, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // Animated shimmering water ripples
+  const wave = Math.sin(animClock * 2.4 + x * 0.9 + y * 1.1) * 3;
+  ctx.fillStyle = 'rgba(186, 230, 253, 0.55)';
+  ctx.fillRect(sx + 7 + wave, sy + 12, 10, 2);
+  ctx.fillRect(sx + 14 - wave, sy + 22, 8, 1.5);
+
+  // Floating Lily Pads & Pink Water-Lilies on interior pond tiles!
+  const h = hash2d(x, y);
+  if (upW && dnW && ltW && rtW && h > 0.62) {
+    const lx = sx + 16 + Math.sin(animClock + x) * 1.5;
+    const ly = sy + 16;
+    ctx.fillStyle = '#15803d';
+    ctx.beginPath();
+    ctx.arc(lx, ly, 7, 0.25, Math.PI * 1.9);
+    ctx.lineTo(lx, ly);
+    ctx.fill();
+    ctx.fillStyle = '#4ade80';
+    ctx.beginPath();
+    ctx.arc(lx - 1, ly - 1, 5, 0.35, Math.PI * 1.85);
+    ctx.lineTo(lx, ly);
+    ctx.fill();
+    if (h > 0.8) {
+      ctx.fillStyle = '#f472b6';
+      ctx.beginPath();
+      ctx.arc(lx + 1, ly - 1, 3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fef08a';
+      ctx.fillRect(lx, ly - 2, 2, 2);
+    }
+  }
+}
+
+// =========================================================
+// ORNATE ILLUSTRATED BRITISH STREET FURNITURE (LAMPS, BENCHES, PLANTERS, BELISHA BEACONS!)
+// =========================================================
+export function drawOrnateStreetProp(
+  ctx: CanvasRenderingContext2D,
+  tile: TileId,
+  sx: number,
+  sy: number,
+  isDusk: boolean,
+  animClock: number
+): boolean {
+  switch (tile) {
+    case 'lamp_post': {
+      // Ornate Black Cast-Iron Victorian Streetlamp + Hanging Floral Basket + Warm Lantern!
+      ctx.fillStyle = 'rgba(12, 20, 38, 0.26)';
+      ctx.beginPath();
+      ctx.ellipse(sx + 18, sy + 29, 10, 4, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // Fluted cast-iron pedestal & slender post (rising nicely tall!)
+      ctx.fillStyle = '#111827';
+      ctx.fillRect(sx + 11, sy + 24, 10, 6);
+      ctx.fillRect(sx + 13, sy + 18, 6, 8);
+      ctx.fillRect(sx + 14.5, sy - 10, 3, 30);
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(sx + 15, sy - 10, 1, 28);
+      // Scrolled flower-basket bracket + hanging bloom basket!
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(sx + 17, sy + 4);
+      ctx.quadraticCurveTo(sx + 25, sy + 2, sx + 25, sy + 9);
+      ctx.stroke();
+      ctx.fillStyle = '#78350f';
+      ctx.beginPath();
+      ctx.arc(sx + 25, sy + 12, 4.5, 0, Math.PI);
+      ctx.fill();
+      ctx.fillStyle = '#22c55e';
+      ctx.beginPath();
+      ctx.arc(sx + 25, sy + 10, 5, Math.PI, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#f43f5e';
+      ctx.fillRect(sx + 22, sy + 8, 2.5, 2.5);
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(sx + 26, sy + 7, 2.5, 2.5);
+      // Hexagonal Victorian Glass Lantern Head
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.moveTo(sx + 9, sy - 10);
+      ctx.lineTo(sx + 16, sy - 18);
+      ctx.lineTo(sx + 23, sy - 10);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillRect(sx + 10, sy - 10, 12, 11);
+      ctx.fillStyle = isDusk ? '#fef08a' : '#fef9c3';
+      ctx.fillRect(sx + 12, sy - 8, 8, 7);
+      ctx.fillStyle = '#eab308';
+      ctx.fillRect(sx + 15, sy - 21, 2, 4);
+      return true;
+    }
+
+    case 'bench': {
+      // Classic Ornate Oak-Slat & Cast-Iron British Town Bench!
+      ctx.fillStyle = 'rgba(12, 20, 38, 0.24)';
+      ctx.beginPath();
+      ctx.ellipse(sx + 16, sy + 28, 15, 4, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // Scrolled wrought-iron side frames & legs
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(sx + 3, sy + 10, 3, 18);
+      ctx.fillRect(sx + 26, sy + 10, 3, 18);
+      // Varnished warm oak backrest & seat slats
+      ctx.fillStyle = '#7c441c';
+      ctx.fillRect(sx + 2, sy + 8, 28, 4);
+      ctx.fillStyle = '#a35d29';
+      ctx.fillRect(sx + 2, sy + 13, 28, 4);
+      ctx.fillStyle = '#b86d35';
+      ctx.fillRect(sx + 2, sy + 19, 28, 5);
+      ctx.fillStyle = '#d98f52';
+      ctx.fillRect(sx + 3, sy + 19, 26, 1.5);
+      ctx.strokeStyle = '#291509';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(sx + 2, sy + 8, 28, 4);
+      ctx.strokeRect(sx + 2, sy + 19, 28, 5);
+      return true;
+    }
+
+    case 'planter': {
+      // Carved Cotswold Sandstone Planter Overflowing with Geraniums, Lavender & Ivy!
+      ctx.fillStyle = 'rgba(12, 20, 38, 0.24)';
+      ctx.beginPath();
+      ctx.ellipse(sx + 16, sy + 28, 13, 4.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // Carved cream stone trough
+      ctx.fillStyle = '#a89a82';
+      ctx.beginPath(); ctx.roundRect(sx + 4, sy + 14, 24, 14, 3); ctx.fill();
+      ctx.fillStyle = '#dfd4be';
+      ctx.beginPath(); ctx.roundRect(sx + 3, sy + 13, 26, 4, 2); ctx.fill();
+      ctx.fillStyle = '#cfc2a9';
+      ctx.fillRect(sx + 6, sy + 18, 20, 8);
+      ctx.strokeStyle = '#3b3328';
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(sx + 4, sy + 14, 24, 14);
+      // Lush foliage & colourful flowers
+      ctx.fillStyle = '#15803d';
+      ctx.beginPath(); ctx.ellipse(sx + 16, sy + 11, 12, 7, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#22c55e';
+      ctx.beginPath(); ctx.ellipse(sx + 16, sy + 9, 10, 5, 0, 0, Math.PI * 2); ctx.fill();
+      // Trailing ivy
+      ctx.fillStyle = '#16a34a';
+      ctx.fillRect(sx + 6, sy + 15, 3, 6);
+      ctx.fillRect(sx + 23, sy + 15, 3, 5);
+      // Blooms (geranium red, lavender purple, marigold yellow!)
+      for (const [fx, fy, col] of [[9, 9, '#f43f5e'], [15, 6, '#a855f7'], [21, 9, '#facc15'], [12, 12, '#fb7185'], [19, 12, '#c084fc']] as [number, number, string][]) {
+        ctx.fillStyle = col;
+        ctx.beginPath(); ctx.arc(sx + fx, sy + fy, 2.6, 0, Math.PI * 2); ctx.fill();
+      }
+      return true;
+    }
+
+    case 'postbox': {
+      // Iconic Red Royal Mail Pillar Box!
+      ctx.fillStyle = 'rgba(12, 20, 38, 0.25)';
+      ctx.beginPath(); ctx.ellipse(sx + 16, sy + 29, 9, 3.5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#1f2937';
+      ctx.fillRect(sx + 9, sy + 25, 14, 5);
+      ctx.fillStyle = '#dc2626';
+      ctx.beginPath(); ctx.roundRect(sx + 9, sy + 4, 14, 23, 5); ctx.fill();
+      ctx.fillStyle = '#b91c1c';
+      ctx.fillRect(sx + 7, sy + 6, 18, 3);
+      ctx.fillStyle = '#111827';
+      ctx.fillRect(sx + 12, sy + 11, 8, 2);
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(sx + 13, sy + 15, 6, 5);
+      ctx.strokeStyle = '#450a0a';
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(sx + 9, sy + 7, 14, 19);
+      return true;
+    }
+
+    case 'phonebox': {
+      // Classic Red British K6 Telephone Box!
+      ctx.fillStyle = 'rgba(12, 20, 38, 0.28)';
+      ctx.beginPath(); ctx.ellipse(sx + 16, sy + 30, 11, 4, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#b91c1c';
+      ctx.beginPath(); ctx.roundRect(sx + 6, sy - 6, 20, 36, 4); ctx.fill();
+      ctx.fillStyle = '#dc2626';
+      ctx.fillRect(sx + 7, sy - 2, 18, 31);
+      ctx.fillStyle = isDusk ? '#fef08a' : '#bae6fd';
+      ctx.fillRect(sx + 10, sy + 3, 12, 20);
+      // Classic red Georgian pane grid
+      ctx.fillStyle = '#dc2626';
+      ctx.fillRect(sx + 15, sy + 3, 2, 20);
+      ctx.fillRect(sx + 10, sy + 9, 12, 2);
+      ctx.fillRect(sx + 10, sy + 16, 12, 2);
+      // Crown header sign
+      ctx.fillStyle = '#fef9c3';
+      ctx.fillRect(sx + 9, sy - 2, 14, 3);
+      ctx.strokeStyle = '#450a0a';
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(sx + 6, sy - 4, 20, 34);
+      return true;
+    }
+
+    default:
+      void animClock;
+      return false;
+  }
+}
+
+// Draws iconic flashing UK Belisha Beacons beside Zebra Crossings!
+export function drawBelishaBeacon(ctx: CanvasRenderingContext2D, sx: number, sy: number, animClock: number) {
+  const pulse = 0.72 + Math.sin(animClock * 4.5) * 0.28;
+  ctx.fillStyle = 'rgba(0,0,0,0.22)';
+  ctx.beginPath(); ctx.ellipse(sx + 6, sy + 28, 5, 2.5, 0, 0, Math.PI * 2); ctx.fill();
+  // Black & white striped pole
+  for (let i = 0; i < 6; i++) {
+    ctx.fillStyle = i % 2 === 0 ? '#111827' : '#f8fafc';
+    ctx.fillRect(sx + 4.5, sy + 6 + i * 3.5, 3, 3.5);
+  }
+  // Glowing Amber Globe
+  ctx.fillStyle = `rgba(251, 146, 60, ${0.32 * pulse})`;
+  ctx.beginPath(); ctx.arc(sx + 6, sy + 3, 10, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#f97316';
+  ctx.beginPath(); ctx.arc(sx + 6, sy + 3, 4.5, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#fef08a';
+  ctx.beginPath(); ctx.arc(sx + 5, sy + 2, 2, 0, Math.PI * 2); ctx.fill();
+}

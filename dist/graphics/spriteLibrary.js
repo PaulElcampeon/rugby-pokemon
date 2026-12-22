@@ -15,6 +15,9 @@ const SPRITE_PATHS = {
     market_stall: './assets/sprites/market_stall.png',
     bandstand: './assets/sprites/bandstand.png',
     tile_cobble_warm: './assets/sprites/tile_cobble_warm.png',
+    tile_cobble_grey: './assets/sprites/tile_cobble_grey.png',
+    tile_pavement: './assets/sprites/tile_pavement.png',
+    tile_asphalt: './assets/sprites/tile_asphalt.png',
     tile_grass: './assets/sprites/tile_grass.png',
     battle_bg: './assets/sprites/battle_bg.png'
 };

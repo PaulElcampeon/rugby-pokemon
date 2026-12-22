@@ -16,6 +16,9 @@ export type SpriteKey =
   | 'market_stall'
   | 'bandstand'
   | 'tile_cobble_warm'
+  | 'tile_cobble_grey'
+  | 'tile_pavement'
+  | 'tile_asphalt'
   | 'tile_grass'
   | 'battle_bg';
 
@@ -35,6 +38,9 @@ const SPRITE_PATHS: Record<SpriteKey, string> = {
   market_stall: './assets/sprites/market_stall.png',
   bandstand: './assets/sprites/bandstand.png',
   tile_cobble_warm: './assets/sprites/tile_cobble_warm.png',
+  tile_cobble_grey: './assets/sprites/tile_cobble_grey.png',
+  tile_pavement: './assets/sprites/tile_pavement.png',
+  tile_asphalt: './assets/sprites/tile_asphalt.png',
   tile_grass: './assets/sprites/tile_grass.png',
   battle_bg: './assets/sprites/battle_bg.png'
 };
