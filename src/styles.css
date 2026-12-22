@@ -1,0 +1,304 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+:root {
+  --bg-deep: #0b101b;
+  --cabinet-bg: #151c2e;
+  --cabinet-border: #2c3b59;
+  --accent-red: #e63946;
+  --accent-gold: #f4c430;
+  --accent-mint: #52d1a0;
+  --text-light: #f1f5f9;
+  --text-muted: #94a3b8;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  background: radial-gradient(circle at 50% 20%, #1d2b47 0%, #090d16 78%);
+  color: var(--text-light);
+  font-family: 'Press Start 2P', 'Courier New', monospace;
+  overflow: hidden;
+}
+
+#app {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+}
+
+#cabinet {
+  width: min(100%, 1240px);
+  height: min(100%, 900px);
+  background: linear-gradient(180deg, #1b2439 0%, #111726 100%);
+  border: 2px solid var(--cabinet-border);
+  border-radius: 16px;
+  box-shadow: 0 28px 72px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+#top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 14px;
+  background: linear-gradient(180deg, #24304c 0%, #182136 100%);
+  border-bottom: 2px solid #0b0f1a;
+  flex-wrap: wrap;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pokeball-dot {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #ef4444 0%, #ef4444 45%, #111 45%, #111 55%, #f8fafc 55%, #f8fafc 100%);
+  border: 2px solid #0f172a;
+  box-shadow: 0 0 10px rgba(239, 68, 68, 0.5);
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.brand-title {
+  font-size: 11px;
+  color: #ffffff;
+  letter-spacing: 0.6px;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.45);
+}
+
+.brand-sub {
+  font-size: 7px;
+  color: var(--accent-gold);
+  background: rgba(244, 196, 48, 0.14);
+  border: 1px solid rgba(244, 196, 48, 0.38);
+  padding: 3px 6px;
+  border-radius: 4px;
+}
+
+.hud-stats {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.pill {
+  font-size: 8px;
+  padding: 5px 9px;
+  border-radius: 6px;
+  background: rgba(10, 15, 28, 0.85);
+  border: 1px solid #334155;
+  white-space: nowrap;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.pill-zone {
+  color: #7dd3fc;
+  border-color: #2563eb;
+}
+
+.pill-money {
+  color: #fde047;
+  border-color: #a16207;
+}
+
+.pill-stamps {
+  color: #6ee7b7;
+  border-color: #059669;
+}
+
+.hud-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hud-btn {
+  font-family: 'Press Start 2P', 'Courier New', monospace;
+  font-size: 8px;
+  color: #f8fafc;
+  background: linear-gradient(180deg, #354770 0%, #263454 100%);
+  border: 1px solid #576fa3;
+  border-bottom: 2px solid #12192b;
+  border-radius: 6px;
+  padding: 6px 10px;
+  cursor: pointer;
+  transition: transform 0.08s ease, background 0.12s ease;
+}
+
+.hud-btn:hover {
+  background: linear-gradient(180deg, #43598c 0%, #304169 100%);
+}
+
+.hud-btn:active {
+  transform: translateY(1px);
+}
+
+.hud-btn:focus {
+  outline: none;
+}
+
+#viewport-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  background: radial-gradient(circle at 50% 50%, #141c2e 0%, #070a12 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 6px;
+}
+
+#game-canvas {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  width: 100%;
+  height: 100%;
+  max-width: calc((100vh - 108px) * 1.5);
+  max-height: 100%;
+  aspect-ratio: 3 / 2;
+  object-fit: contain;
+  background: #0d1320;
+  border-radius: 6px;
+  box-shadow: 0 0 0 2px #263554, 0 18px 46px rgba(0, 0, 0, 0.72);
+}
+
+#controls-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 14px;
+  background: #101624;
+  border-top: 2px solid #090d17;
+  font-family: 'VT323', monospace;
+  font-size: 17px;
+  color: #cbd5e1;
+  flex-wrap: wrap;
+}
+
+#controls-bar kbd {
+  background: #23304d;
+  border: 1px solid #475569;
+  border-radius: 4px;
+  padding: 1px 5px;
+  color: #f8fafc;
+  font-family: 'Press Start 2P', 'Courier New', monospace;
+  font-size: 8px;
+  margin-right: 2px;
+}
+
+.footer-tip {
+  color: #fde047;
+  margin-left: auto;
+}
+
+#touch-controls {
+  display: none;
+  position: absolute;
+  inset: auto 12px 12px 12px;
+  justify-content: space-between;
+  align-items: flex-end;
+  pointer-events: none;
+}
+
+.dpad {
+  display: grid;
+  grid-template-columns: repeat(3, 44px);
+  grid-template-rows: repeat(3, 44px);
+  gap: 2px;
+  pointer-events: auto;
+}
+
+.dpad-btn {
+  background: rgba(30, 41, 59, 0.85);
+  color: #e2e8f0;
+  border: 2px solid rgba(148, 163, 184, 0.45);
+  border-radius: 8px;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.dpad-btn.up { grid-column: 2; grid-row: 1; }
+.dpad-btn.left { grid-column: 1; grid-row: 2; }
+.dpad-btn.center { grid-column: 2; grid-row: 2; opacity: 0.45; pointer-events: none; }
+.dpad-btn.right { grid-column: 3; grid-row: 2; }
+.dpad-btn.down { grid-column: 2; grid-row: 3; }
+
+.ab-group {
+  display: flex;
+  gap: 12px;
+  pointer-events: auto;
+}
+
+.ab-btn {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  border: 3px solid rgba(255, 255, 255, 0.35);
+  color: #fff;
+  font-family: 'Press Start 2P', monospace;
+  font-size: 13px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  cursor: pointer;
+}
+
+.ab-btn span {
+  font-size: 6px;
+  opacity: 0.85;
+}
+
+.btn-a { background: rgba(220, 38, 38, 0.88); }
+.btn-b { background: rgba(37, 99, 235, 0.88); }
+
+@media (hover: none) and (pointer: coarse) {
+  #touch-controls {
+    display: flex;
+  }
+  #controls-bar {
+    display: none;
+  }
+}
+
+@media (max-width: 780px) {
+  #app {
+    padding: 0;
+  }
+  #cabinet {
+    width: 100%;
+    height: 100%;
+    border-radius: 0;
+    border: none;
+  }
+  .brand-sub, .footer-tip {
+    display: none;
+  }
+  .brand-title {
+    font-size: 9px;
+  }
+  .pill {
+    font-size: 7px;
+    padding: 4px 6px;
+  }
+}

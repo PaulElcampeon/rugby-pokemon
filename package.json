@@ -1,0 +1,12 @@
+{
+  "name": "rugby-pokemon",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "build": "tsc && node scripts/build-public.mjs",
+    "dev": "tsc && node server.mjs",
+    "serve": "node server.mjs",
+    "deploy": "npm run build && npx wrangler deploy"
+  }
+}

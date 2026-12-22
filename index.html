@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Pokémon: Rugby Town — Warwickshire Edition</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./src/styles.css" />
+  </head>
+  <body>
+    <div id="app">
+      <div id="cabinet">
+        <header id="top-bar">
+          <div class="brand">
+            <span class="pokeball-dot"></span>
+            <span class="brand-title">RUGBY TOWN</span>
+            <span class="brand-sub">CV21 • WARWICKSHIRE</span>
+          </div>
+          <div class="hud-stats">
+            <span id="hud-zone" class="pill pill-zone">MARKET PLACE</span>
+            <span id="hud-money" class="pill pill-money">£150</span>
+            <span id="hud-stamps" class="pill pill-stamps">STAMPS 0/20</span>
+          </div>
+          <div class="hud-actions">
+            <button id="btn-map" class="hud-btn" title="Town Map (M)">MAP</button>
+            <button id="btn-menu" class="hud-btn" title="Menu (X / Esc)">MENU</button>
+            <button id="btn-weather" class="hud-btn" title="Cycle Time & Weather">DAY</button>
+            <button id="btn-audio" class="hud-btn" title="Toggle Chiptune Audio">SFX: ON</button>
+          </div>
+        </header>
+
+        <main id="viewport-wrap">
+          <canvas id="game-canvas" width="768" height="512"></canvas>
+          <div id="touch-controls" aria-label="Game controls">
+            <div class="dpad">
+              <button class="dpad-btn up" data-key="ArrowUp">▲</button>
+              <button class="dpad-btn left" data-key="ArrowLeft">◀</button>
+              <button class="dpad-btn center" aria-hidden="true"></button>
+              <button class="dpad-btn right" data-key="ArrowRight">▶</button>
+              <button class="dpad-btn down" data-key="ArrowDown">▼</button>
+            </div>
+            <div class="ab-group">
+              <button class="ab-btn btn-b" data-key="KeyX">B<span>MENU</span></button>
+              <button class="ab-btn btn-a" data-key="KeyZ">A<span>TALK</span></button>
+            </div>
+          </div>
+        </main>
+
+        <footer id="controls-bar">
+          <span><kbd>WASD</kbd>/<kbd>Arrows</kbd> Walk</span>
+          <span><kbd>Shift</kbd> Run</span>
+          <span><kbd>Space</kbd>/<kbd>Z</kbd> Talk &amp; Inspect</span>
+          <span><kbd>M</kbd> Town Map</span>
+          <span><kbd>X</kbd>/<kbd>Esc</kbd> Menu</span>
+          <span class="footer-tip">Walk into any glowing doorway to enter real Rugby shops &amp; landmarks!</span>
+        </footer>
+      </div>
+    </div>
+    <script type="module" src="./dist/main.js"></script>
+  </body>
+</html>
