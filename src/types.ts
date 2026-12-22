@@ -230,14 +230,28 @@ export interface BuildingSpritePlacement {
   hideSign?: boolean;
 }
 
+export interface VectorRoad {
+  name: string;
+  kind: 'trunk' | 'primary' | 'secondary' | 'tertiary' | 'residential' | 'pedestrian' | 'park_path';
+  widthTiles: number;
+  points: [number, number][];
+}
+
+export interface ParkPolygon {
+  name: string;
+  kind: 'park' | 'pitch';
+  points: [number, number][];
+}
+
 export interface RoundaboutDef {
   id: string;
   name: string;
-  cx: number; // center tile x (can be integer or .5)
+  cx: number; // center tile x (can be fractional)
   cy: number; // center tile y
   outerRadius: number; // outer carriageway radius in tiles
   islandRadius: number; // central landscaped island radius in tiles
   exits: ('n' | 's' | 'e' | 'w')[];
+  exitAngles?: number[]; // exact OSM approach angles in radians
   hasTrees?: boolean;
 }
 
@@ -259,6 +273,9 @@ export interface GameMap {
   heroProps: HeroProp[];
   buildings?: BuildingSpritePlacement[];
   roundabouts?: RoundaboutDef[];
+  vectorRoads?: VectorRoad[];
+  parkPolygons?: ParkPolygon[];
+  osmBuildingBoxes?: [number, number, number, number][];
   zones?: ZoneRect[];
   stampId?: string;
 }
