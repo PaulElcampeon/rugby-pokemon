@@ -8,5 +8,8 @@
     "dev": "tsc && node server.mjs",
     "serve": "node server.mjs",
     "deploy": "npm run build && npx wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.172.1"
   }
 }
