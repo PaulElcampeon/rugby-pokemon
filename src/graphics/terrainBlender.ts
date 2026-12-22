@@ -1127,40 +1127,50 @@ export function drawCurvedCrosswalks(
     }
 
     // Authentic UK white stud dots flanking the zebra crossing!
-    ctx.fillStyle = 'rgba(226, 232, 240, 0.75)';
+    ctx.fillStyle = 'rgba(226, 232, 240, 0.78)';
     for (let y = -halfW + 5; y <= halfW - 5; y += 10) {
       ctx.fillRect(-19, y, 2.5, 2.5);
       ctx.fillRect(16.5, y, 2.5, 2.5);
     }
 
-    // Flashing Amber British Belisha Beacons cleanly on BOTH sidewalks!
+    ctx.restore();
+
+    // Standing 3/4 British Belisha Beacons (black-and-white striped vertical pole + glowing amber sphere!)
     for (const side of [-1, 1]) {
-      const by = side * (halfW + 14);
-      // Black/white striped post base shadow
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.35)';
+      const dist = halfW + 13;
+      const bx = sx - Math.sin(cw.angle) * side * dist;
+      const by = sy + Math.cos(cw.angle) * side * dist;
+      // Soft ground shadow
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.30)';
       ctx.beginPath();
-      ctx.ellipse(0, by + 2, 5, 3, 0, 0, Math.PI * 2);
+      ctx.ellipse(bx + 2, by + 2, 5.5, 2.5, 0, 0, Math.PI * 2);
       ctx.fill();
+      // Iconic UK black-and-white striped post rising vertically in 3/4 RPG perspective!
       ctx.fillStyle = '#0f172a';
+      ctx.fillRect(bx - 1.8, by - 16, 3.6, 17);
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(bx - 1.3, by - 13, 2.6, 3.2);
+      ctx.fillRect(bx - 1.3, by - 6.5, 2.6, 3.2);
+      // Warm pulsing amber halo
+      const glow = ctx.createRadialGradient(bx, by - 18, 1.5, bx, by - 18, 13);
+      glow.addColorStop(0, `rgba(251, 191, 36, ${0.52 * pulse})`);
+      glow.addColorStop(1, 'rgba(251, 191, 36, 0)');
+      ctx.fillStyle = glow;
+      ctx.fillRect(bx - 13, by - 31, 26, 26);
+      // Amber glass globe + specular highlight
+      ctx.fillStyle = '#9a3412';
       ctx.beginPath();
-      ctx.arc(0, by, 4.5, 0, Math.PI * 2);
-      ctx.fill();
-      // Glowing amber globe
-      ctx.fillStyle = `rgba(251, 191, 36, ${0.28 * pulse})`;
-      ctx.beginPath();
-      ctx.arc(0, by, 10, 0, Math.PI * 2);
+      ctx.arc(bx, by - 18, 4.6, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = '#f97316';
       ctx.beginPath();
-      ctx.arc(0, by, 3.8, 0, Math.PI * 2);
+      ctx.arc(bx, by - 18.2, 3.9, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = '#fef08a';
       ctx.beginPath();
-      ctx.arc(-1, by - 1, 1.6, 0, Math.PI * 2);
+      ctx.arc(bx - 1.2, by - 19.5, 1.6, 0, Math.PI * 2);
       ctx.fill();
     }
-
-    ctx.restore();
   }
 }
 

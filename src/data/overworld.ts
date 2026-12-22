@@ -785,27 +785,196 @@ export function buildOverworld(): GameMap {
   }
 
   // =========================================================
-  // 9. STREET FURNITURE & BLUE HERITAGE PLAQUE (Zero props inside roundabouts or road lanes!)
+  // 8b. REAL GOOGLE-MAPS-VERIFIED BRITISH ZEBRA CROSSINGS!
+  // Computed before street furniture so zero props ever block a Zebra crossing!
   // =========================================================
-  const isClearProp = (x: number, y: number) =>
-    x > 3 && y > 3 && x < w - 4 && y < h - 4 && !solid[y][x] && !overlay[y][x] &&
-    !OSM_ROUNDABOUTS.some((rb) => Math.hypot(x - rb.cx, y - rb.cy) <= rb.outerRadius + 1.2);
-
-  for (const [lx, ly] of [
-    [96, 92], [102, 92], [96, 100], [102, 100],
-    [93, 72], [118, 72], [118, 86], [132, 86],
-    [94, 120], [94, 134], [83, 122], [83, 136],
-    [122, 104], [140, 108], [67, 134], [74, 152]
-  ]) {
-    if (isClearProp(lx, ly)) putO(lx, ly, 'lamp_post');
+  const crosswalkTargets: [number, number][] = [
+    [88, 52],   // Evreux Way / Caldecott Park crossing
+    [94, 72],   // North Street / Rugby Central crossing
+    [110, 96],  // Church Street / Market Place & St Andrew's crossing
+    [138, 107], // Church Street / St Andrew's Gardens crossing
+    [182, 120], // Clifton Road crossing
+    [211, 150], // Whitehall Road (B5414) / Lawrence Sheriff School crossing
+    [146, 162], // Hillmorton Road (A428) / Moultrie Rd crossing
+    [104, 154], // Lawrence Sheriff St / Barby Rd & The Close crossing
+    [76, 147],  // Lawrence Sheriff St / Webb Ellis Statue & Museum crossing
+    [54, 114]   // Corporation Street (A426) / Art Gallery crossing
+  ];
+  const crosswalks: CrosswalkDef[] = [];
+  for (const [tx, ty] of crosswalkTargets) {
+    let bestDistSq = 1e9;
+    let bestPt: [number, number] = [tx, ty];
+    let bestAngle = 0;
+    let bestW = 2.1;
+    for (const r of OSM_ROADS) {
+      if (r.kind !== 'trunk' && r.kind !== 'primary' && r.kind !== 'secondary') continue;
+      for (let i = 1; i < r.points.length; i++) {
+        const [x1, y1] = r.points[i - 1];
+        const [x2, y2] = r.points[i];
+        const dx = x2 - x1;
+        const dy = y2 - y1;
+        const lenSq = dx * dx + dy * dy;
+        if (lenSq < 1e-4) continue;
+        const t = Math.max(0.15, Math.min(0.85, ((tx - x1) * dx + (ty - y1) * dy) / lenSq));
+        const px = x1 + t * dx;
+        const py = y1 + t * dy;
+        const dSq = (tx - px) * (tx - px) + (ty - py) * (ty - py);
+        if (dSq < bestDistSq) {
+          bestDistSq = dSq;
+          bestPt = [px, py];
+          bestAngle = Math.atan2(dy, dx);
+          bestW = r.widthTiles;
+        }
+      }
+    }
+    if (bestDistSq < 100) {
+      crosswalks.push({ x: bestPt[0], y: bestPt[1], angle: bestAngle, widthTiles: bestW });
+    }
   }
-  if (isClearProp(92, 92)) putO(92, 92, 'postbox');
-  if (isClearProp(119, 80)) putO(119, 80, 'postbox');
-  if (isClearProp(97, 104)) putO(97, 104, 'bench');
-  if (isClearProp(102, 104)) putO(102, 104, 'bench');
+
+  // =========================================================
+  // 9. LUSH ENGLISH STREETSCAPE, GARDENS, CHURCHYARD & HERITAGE PLAQUE!
+  // (Strictly clear of every motor road kerb, roundabout, crosswalk, and doorway!)
+  // =========================================================
+  const doorCoords = Object.values(OVERWORLD_DOORS).map((d) => [d.overworldX, d.overworldY] as const);
+  const motorRoads = OSM_ROADS.filter((r) => r.kind !== 'pedestrian' && r.kind !== 'park_path');
+
+  const clearanceFromMotorRoads = (tx: number, ty: number): number => {
+    let minClear = 999;
+    const px = tx + 0.5;
+    const py = ty + 0.5;
+    for (const r of motorRoads) {
+      const halfW = r.widthTiles * 0.5;
+      for (let i = 1; i < r.points.length; i++) {
+        const [x1, y1] = r.points[i - 1];
+        const [x2, y2] = r.points[i];
+        const dx = x2 - x1;
+        const dy = y2 - y1;
+        const lenSq = dx * dx + dy * dy;
+        const t = lenSq > 1e-4 ? Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / lenSq)) : 0;
+        const dist = Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy)) - halfW;
+        if (dist < minClear) minClear = dist;
+      }
+    }
+    return minClear;
+  };
+
+  const isClearProp = (x: number, y: number, roadMargin = 1.15) =>
+    x > 3 && y > 3 && x < w - 4 && y < h - 4 &&
+    !solid[y][x] && !overlay[y][x] && !roadMask[y][x] &&
+    ground[y][x] !== 'water' &&
+    ground[y][x] !== 'pitch_grass' &&
+    ground[y][x] !== 'pitch_line_h' &&
+    ground[y][x] !== 'pitch_line_v' &&
+    ground[y][x] !== 'pitch_center' &&
+    Math.hypot(x - 97, y - 101) >= 2.2 &&
+    !doorCoords.some(([dx, dy]) => Math.hypot(x - dx, y - dy) < 2.6) &&
+    !crosswalks.some((cw) => Math.hypot(x - cw.x, y - cw.y) < 3.4) &&
+    !OSM_ROUNDABOUTS.some((rb) => Math.hypot(x - rb.cx, y - rb.cy) <= rb.outerRadius + 1.6) &&
+    clearanceFromMotorRoads(x, y) >= roadMargin;
+
+  // --- 9A. ST ANDREW'S CHURCHYARD LANDSCAPING (Historic gravestones, wildflowers, oaks & benches!) ---
+  for (let y = 100; y <= 111; y++) {
+    for (let x = 106; x <= 120; x++) {
+      if (ground[y][x] === 'grass' && !solid[y][x] && !overlay[y][x] && ((x * 7 + y * 13) % 5 === 0)) {
+        ground[y][x] = 'grass_flower';
+      }
+    }
+  }
+  for (const [gx, gy] of [[107, 102], [107, 105], [107, 108], [119, 103], [119, 106], [116, 109], [110, 109]]) {
+    if (isClearProp(gx, gy, 1.0)) putO(gx, gy, 'gravestone');
+  }
+  for (const [tx, ty] of [[106, 101], [106, 110], [120, 101], [120, 110]]) {
+    if (isClearProp(tx, ty, 1.35)) putO(tx, ty, 'tree_oak');
+  }
+  for (const [bx, by] of [[111, 110], [115, 110]]) {
+    if (isClearProp(bx, by, 1.1)) putO(bx, by, 'bench');
+  }
+  for (const [px, py] of [[111, 108], [115, 108]]) {
+    if (isClearProp(px, py, 1.1)) putO(px, py, 'planter');
+  }
+
+  // --- 9B. WEBB ELLIS STATUE & RUGBY SCHOOL LAWN (Blooming wildflowers, stately oaks, benches & planters!) ---
+  for (let y = 148; y <= 162; y++) {
+    for (let x = 66; x <= 104; x++) {
+      if (ground[y][x] === 'grass' && !solid[y][x] && !overlay[y][x] && ((x * 11 + y * 5) % 4 === 0)) {
+        ground[y][x] = 'grass_flower';
+      }
+    }
+  }
+  for (const [tx, ty] of [[66, 152], [75, 152], [90, 158], [97, 156], [73, 158], [94, 162]]) {
+    if (isClearProp(tx, ty, 1.45)) putO(tx, ty, 'tree_oak');
+  }
+  for (const [px, py] of [[68, 149], [73, 149], [68, 152], [73, 152], [77, 160], [88, 160]]) {
+    if (isClearProp(px, py, 1.0)) putO(px, py, 'planter');
+  }
+  for (const [bx, by] of [[69, 153], [73, 153], [80, 154], [86, 154]]) {
+    if (isClearProp(bx, by, 1.0)) putO(bx, by, 'bench');
+  }
+
+  // --- 9C. HISTORIC TOWN CENTRE STREET FURNITURE (Victorian Lamps, Stone Planters, Benches, K6 Phoneboxes & Postboxes!) ---
+  for (const [lx, ly] of [
+    [95, 92], [102, 92], [95, 100], [102, 100],
+    [92, 72], [118, 72], [118, 86], [132, 86],
+    [94, 120], [94, 134], [83, 122], [83, 136],
+    [122, 104], [140, 108], [67, 134], [74, 152],
+    [104, 88], [110, 88], [107, 114], [126, 114], [86, 98]
+  ]) {
+    if (isClearProp(lx, ly, 1.15)) putO(lx, ly, 'lamp_post');
+  }
+  for (const [px, py] of [
+    [94, 98], [100, 96], [104, 92], [106, 86], [112, 86],
+    [92, 112], [97, 118], [88, 120], [82, 130], [98, 134],
+    [62, 134], [71, 134], [124, 116], [132, 116], [114, 78], [124, 78]
+  ]) {
+    if (isClearProp(px, py, 1.15)) putO(px, py, 'planter');
+  }
+  for (const [bx, by] of [
+    [97, 104], [102, 104], [106, 90], [91, 104], [128, 118], [136, 118], [66, 132]
+  ]) {
+    if (isClearProp(bx, by, 1.15)) putO(bx, by, 'bench');
+  }
+  for (const [rx, ry] of [[92, 92], [119, 80], [91, 132], [68, 142]]) {
+    if (isClearProp(rx, ry, 1.15)) putO(rx, ry, 'postbox');
+  }
+  for (const [kx, ky] of [[96, 108], [117, 74], [61, 132]]) {
+    if (isClearProp(kx, ky, 1.15)) putO(kx, ky, 'phonebox');
+  }
+
+  // --- 9D. PROCEDURAL PARK GROVES, WILDFLOWERS & WIDE-PAVEMENT PLANTERS ---
+  // Keep generous spacing so every walkway stays spacious while removing bare stretches!
+  const placedGroves: [number, number][] = [];
+  for (let y = 6; y < h - 6; y += 2) {
+    for (let x = 6; x < w - 6; x += 2) {
+      const g = ground[y][x];
+      const hVal = Math.abs((x * 37 + y * 53) ^ (x * 13)) % 100;
+      if (g === 'grass' && !solid[y][x] && !overlay[y][x]) {
+        // Scatter wildflowers across Warwickshire lawns & parks
+        if (hVal < 11) {
+          ground[y][x] = 'grass_flower';
+        } else if (
+          hVal >= 11 && hVal < 23 &&
+          isClearProp(x, y, 1.65) &&
+          !placedGroves.some(([px, py]) => Math.hypot(x - px, y - py) < 5.2)
+        ) {
+          putO(x, y, 'tree_oak');
+          placedGroves.push([x, y]);
+        }
+      } else if (
+        g === 'pavement' &&
+        x >= 60 && x <= 148 && y >= 54 && y <= 142 &&
+        hVal < 9 &&
+        isClearProp(x, y, 1.45) &&
+        !placedGroves.some(([px, py]) => Math.hypot(x - px, y - py) < 7.5)
+      ) {
+        putO(x, y, hVal < 5 ? 'planter' : 'lamp_post');
+        placedGroves.push([x, y]);
+      }
+    }
+  }
 
   // Blue Heritage Plaque: Sir Norman Lockyer (Sheep Street!)
-  if (isClearProp(84, 126)) {
+  if (isClearProp(84, 126, 1.0)) {
     putO(84, 126, 'plaque_post');
     inspectables.push({
       x: 84, y: 126, title: 'Blue Plaque: Sir Norman Lockyer',
@@ -954,6 +1123,107 @@ export function buildOverworld(): GameMap {
         'Good morning from Railway Terrace! Between here, Bath Street, and Murray Road sit Rugby’s classic Victorian red-brick terraced streets!',
         'Head south and east along Clifton Road to reach the Whitehall Road (B5414) roundabout!'
       ]
+    },
+    {
+      id: 'clock_tower_photographer',
+      name: 'OLIVER',
+      sprite: 'artist',
+      x: 100, y: 103, dir: 'up',
+      wanderRadius: 2,
+      dialogue: [
+        'Trying to get the perfect morning shot of the 1887 Jubilee Clock Tower with the Market Place cobbles!',
+        'Try toggling the Atmosphere button at the top — Golden Hour and Dusk make the Victorian lanterns glow!'
+      ]
+    },
+    {
+      id: 'churchyard_historian',
+      name: 'CLARA',
+      sprite: 'townsperson_a',
+      x: 112, y: 109, dir: 'up',
+      wanderRadius: 2,
+      dialogue: [
+        'St Andrew’s Church spire towers over Rugby — parts of this parish church date back to the 13th century, restored by William Butterfield!'
+      ]
+    },
+    {
+      id: 'webb_ellis_fan',
+      name: 'LIAM',
+      sprite: 'student',
+      x: 74, y: 151, dir: 'left',
+      wanderRadius: 2,
+      dialogue: [
+        'Every rugby fan in the world makes the pilgrimage to William Webb Ellis’s bronze statue right here outside Rugby School!'
+      ]
+    },
+    {
+      id: 'bank_st_coffee_lover',
+      name: 'SOPHIE',
+      sprite: 'barista',
+      x: 129, y: 76, dir: 'down',
+      wanderRadius: 2,
+      dialogue: [
+        'Bank Street and Regent Street are Rugby’s Independent Quarter — brilliant cafés, boutiques, and Rugby Theatre right around the corner!'
+      ]
+    },
+    {
+      id: 'mall_shopper',
+      name: 'DAVID',
+      sprite: 'townsperson_b',
+      x: 84, y: 84, dir: 'right',
+      wanderRadius: 2,
+      dialogue: [
+        'Just ducked out of Rugby Central shopping centre! You can walk right inside and visit the shops!'
+      ]
+    },
+    {
+      id: 'gardens_reader',
+      name: 'HANNAH',
+      sprite: 'walker',
+      x: 132, y: 118, dir: 'right',
+      wanderRadius: 2,
+      dialogue: [
+        'St Andrew’s Gardens is so peaceful — butterflies love the wildflowers here on a sunny Warwickshire afternoon!'
+      ]
+    },
+    {
+      id: 'pond_feeder',
+      name: 'ARTHUR',
+      sprite: 'townsperson_b',
+      x: 88, y: 27, dir: 'up',
+      wanderRadius: 2,
+      dialogue: [
+        'Look at the mallard ducks gliding past the lily pads on Caldecott Park pond! Best spot in Rugby to unwind.'
+      ]
+    },
+    {
+      id: 'little_church_patron',
+      name: 'MAYA',
+      sprite: 'townsperson_a',
+      x: 108, y: 136, dir: 'up',
+      wanderRadius: 2,
+      dialogue: [
+        'The Merchants Inn on Little Church Street is a local favourite — cozy Tudor timber framing and friendly banter inside!'
+      ]
+    },
+    {
+      id: 'clifton_rd_commuter',
+      name: 'SAM',
+      sprite: 'walker',
+      x: 176, y: 124, dir: 'left',
+      wanderRadius: 2,
+      dialogue: [
+        'Walking down Clifton Road past Lawrence Sheriff School — just a short stroll into Market Place from here!'
+      ]
+    },
+    {
+      id: 'rugby_school_prefect',
+      name: 'ELEANOR',
+      sprite: 'student',
+      x: 83, y: 162, dir: 'down',
+      wanderRadius: 2,
+      dialogue: [
+        'Welcome to Rugby School! Founded in 1567 — step through the historic gatehouse arch behind me to explore the courtyard!'
+      ]
     }
   ];
 
@@ -978,54 +1248,6 @@ export function buildOverworld(): GameMap {
       }
     }
     npcs.push({ ...n, x: bx, y: by });
-  }
-
-  // =========================================================
-  // 10b. REAL GOOGLE-MAPS-VERIFIED BRITISH ZEBRA CROSSINGS!
-  // Auto-snapped to exact nearest OSM arterial road segment & exact road angle!
-  // =========================================================
-  const crosswalkTargets: [number, number][] = [
-    [88, 52],   // Evreux Way / Caldecott Park crossing
-    [94, 72],   // North Street / Rugby Central crossing
-    [110, 96],  // Church Street / Market Place & St Andrew's crossing
-    [138, 107], // Church Street / St Andrew's Gardens crossing
-    [182, 120], // Clifton Road crossing
-    [211, 150], // Whitehall Road (B5414) / Lawrence Sheriff School crossing
-    [146, 162], // Hillmorton Road (A428) / Moultrie Rd crossing
-    [104, 154], // Lawrence Sheriff St / Barby Rd & The Close crossing
-    [76, 147],  // Lawrence Sheriff St / Webb Ellis Statue & Museum crossing
-    [54, 114]   // Corporation Street (A426) / Art Gallery crossing
-  ];
-  const crosswalks: CrosswalkDef[] = [];
-  for (const [tx, ty] of crosswalkTargets) {
-    let bestDistSq = 1e9;
-    let bestPt: [number, number] = [tx, ty];
-    let bestAngle = 0;
-    let bestW = 2.1;
-    for (const r of OSM_ROADS) {
-      if (r.kind !== 'trunk' && r.kind !== 'primary' && r.kind !== 'secondary') continue;
-      for (let i = 1; i < r.points.length; i++) {
-        const [x1, y1] = r.points[i - 1];
-        const [x2, y2] = r.points[i];
-        const dx = x2 - x1;
-        const dy = y2 - y1;
-        const lenSq = dx * dx + dy * dy;
-        if (lenSq < 1e-4) continue;
-        const t = Math.max(0.15, Math.min(0.85, ((tx - x1) * dx + (ty - y1) * dy) / lenSq));
-        const px = x1 + t * dx;
-        const py = y1 + t * dy;
-        const dSq = (tx - px) * (tx - px) + (ty - py) * (ty - py);
-        if (dSq < bestDistSq) {
-          bestDistSq = dSq;
-          bestPt = [px, py];
-          bestAngle = Math.atan2(dy, dx);
-          bestW = r.widthTiles;
-        }
-      }
-    }
-    if (bestDistSq < 100) {
-      crosswalks.push({ x: bestPt[0], y: bestPt[1], angle: bestAngle, widthTiles: bestW });
-    }
   }
 
   // =========================================================

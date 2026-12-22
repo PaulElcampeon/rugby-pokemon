@@ -242,6 +242,7 @@ export class RugbyGameEngine {
   private animClock = 0;
   private rainDrops: { x: number; y: number; speed: number }[] = [];
   private birds: AmbientBird[] = [];
+  private butterflies: { homeX: number; homeY: number; phase: number; speed: number; color: string }[] = [];
   private smokePuffs: SmokePuff[] = [];
   private smokeTimer = 0;
 
@@ -294,6 +295,24 @@ export class RugbyGameEngine {
         wingPhase: Math.random() * Math.PI * 2
       });
     }
+
+    // Seed fluttering Warwickshire brimstone & common-blue butterflies over parks, churchyard & school lawns!
+    const butterflyZones: [number, number][] = [
+      [88, 18], [98, 22], [108, 16], [92, 32],       // Caldecott Park
+      [109, 108], [116, 109], [128, 118], [138, 120], // St Andrew's Churchyard & Gardens
+      [74, 152], [86, 154], [94, 159], [84, 174],     // Webb Ellis Lawn & The Close
+      [176, 198], [186, 206]                          // Caldecott's Piece
+    ];
+    const bfColors = ['#fde047', '#60a5fa', '#f9a8d4', '#fef08a'];
+    butterflyZones.forEach(([tx, ty], idx) => {
+      this.butterflies.push({
+        homeX: tx * TILE_SIZE,
+        homeY: ty * TILE_SIZE,
+        phase: idx * 1.37,
+        speed: 1.1 + (idx % 3) * 0.25,
+        color: bfColors[idx % bfColors.length]
+      });
+    });
 
     this.bindInputs();
     this.pushHud();
@@ -1515,11 +1534,50 @@ export class RugbyGameEngine {
       }
     }
 
-    // Animated swimming mallard ducks on Caldecott Park pond!
+    // Animated Caldecott Park duck pond: emerald lily pads, pink blooms, water shimmer & mallards!
     if (m.isOutdoor) {
       const pondCx = 85 * TILE_SIZE - camX;
       const pondCy = 22 * TILE_SIZE - camY;
       if (pondCx > -180 && pondCx < VIEW_W + 180 && pondCy > -120 && pondCy < VIEW_H + 120) {
+        // Gentle animated sunlight shimmer rings on water
+        ctx.strokeStyle = 'rgba(224, 242, 254, 0.34)';
+        ctx.lineWidth = 1;
+        for (let i = 0; i < 3; i++) {
+          const shimmerR = 10 + ((this.animClock * 9 + i * 16) % 28);
+          ctx.beginPath();
+          ctx.ellipse(pondCx - 28 + i * 32, pondCy + (i - 1) * 14, shimmerR, shimmerR * 0.35, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        // Floating emerald lily pads & soft pink water-lily blooms
+        const lilyPads: [number, number, number, boolean][] = [
+          [-46, -12, 8, true], [-32, 16, 7, false], [26, -16, 8, true],
+          [48, 10, 7, false], [12, 22, 6, true], [-12, -20, 6, false]
+        ];
+        for (const [lx, ly, lr, hasBloom] of lilyPads) {
+          const px = pondCx + lx + Math.sin(this.animClock * 1.2 + lx) * 1.5;
+          const py = pondCy + ly + Math.cos(this.animClock * 1.0 + ly) * 1;
+          ctx.fillStyle = '#15803d';
+          ctx.beginPath();
+          ctx.arc(px, py, lr, 0.25, Math.PI * 2 - 0.25);
+          ctx.lineTo(px, py);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = '#22c55e';
+          ctx.beginPath();
+          ctx.arc(px - 1, py - 1, lr * 0.55, 0.3, Math.PI * 1.7);
+          ctx.fill();
+          if (hasBloom) {
+            ctx.fillStyle = '#f9a8d4';
+            ctx.beginPath();
+            ctx.arc(px, py - 1, 3.2, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#fef08a';
+            ctx.beginPath();
+            ctx.arc(px, py - 1, 1.3, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        // Swimming mallard ducks
         for (const [phase, radX, radY] of [[0, 64, 24], [2.8, 42, 18]]) {
           const ang = this.animClock * 0.45 + phase;
           const dx = pondCx + Math.cos(ang) * radX;
@@ -1878,25 +1936,65 @@ export class RugbyGameEngine {
         }
       }
 
-      // Gentle fluttering town pigeons
+      // Gentle fluttering town pigeons (soft dove-grey body + winged silhouette so they read crisply!)
       for (const b of this.birds) {
         const bx = b.x - camX;
         const by = b.y - camY;
         if (bx < -20 || bx > VIEW_W + 20 || by < -20 || by > VIEW_H + 20) continue;
-        const wing = Math.sin(b.wingPhase) * 4;
-        ctx.fillStyle = 'rgba(0,0,0,0.16)';
-        ctx.fillRect(bx - 3, by + 22, 6, 3);
-        ctx.strokeStyle = '#f8fafc';
-        ctx.lineWidth = 2;
+        const wing = Math.sin(b.wingPhase) * 4.5;
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.14)';
+        ctx.beginPath();
+        ctx.ellipse(bx, by + 22, 5, 2, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 2.2;
         ctx.beginPath();
         ctx.moveTo(bx - 6, by + wing);
-        ctx.lineTo(bx, by);
-        ctx.lineTo(bx + 6, by + wing);
+        ctx.quadraticCurveTo(bx - 2, by - 2, bx, by);
+        ctx.quadraticCurveTo(bx + 2, by - 2, bx + 6, by + wing);
         ctx.stroke();
+        ctx.fillStyle = '#e2e8f0';
+        ctx.beginPath();
+        ctx.ellipse(bx, by, 3, 1.8, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Fluttering Warwickshire park & garden butterflies (day & golden afternoon!)
+      if (this.weather === 'day' || this.weather === 'afternoon') {
+        for (const bf of this.butterflies) {
+          const t = this.animClock * bf.speed + bf.phase;
+          const bx = bf.homeX + Math.sin(t) * 46 - camX;
+          const by = bf.homeY + Math.sin(t * 2) * 20 - camY;
+          if (bx < -16 || bx > VIEW_W + 16 || by < -16 || by > VIEW_H + 16) continue;
+          const flap = 1.5 + Math.abs(Math.sin(this.animClock * 14 + bf.phase)) * 3.5;
+          ctx.fillStyle = bf.color;
+          ctx.beginPath();
+          ctx.ellipse(bx - flap * 0.65, by - 1, flap, 2.4, -0.3, 0, Math.PI * 2);
+          ctx.ellipse(bx + flap * 0.65, by - 1, flap, 2.4, 0.3, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#1e293b';
+          ctx.fillRect(bx - 0.6, by - 2, 1.2, 3.6);
+        }
       }
 
       // Dynamic Atmosphere Lighting & Weather
-      if (this.weather === 'afternoon') {
+      if (this.weather === 'day') {
+        // Delicate warm top-left English morning sunlight wash + sunlit drifting breeze motes!
+        const g = ctx.createLinearGradient(0, 0, VIEW_W, VIEW_H);
+        g.addColorStop(0, 'rgba(255, 246, 208, 0.08)');
+        g.addColorStop(0.65, 'rgba(255, 255, 255, 0)');
+        g.addColorStop(1, 'rgba(22, 36, 72, 0.05)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+        ctx.fillStyle = 'rgba(254, 249, 195, 0.42)';
+        for (let i = 0; i < 12; i++) {
+          const mx = ((this.animClock * (10 + (i % 4) * 4) + i * 97) % (VIEW_W + 40)) - 20;
+          const my = ((Math.sin(this.animClock * 0.8 + i * 1.9) * 24 + i * 47) % VIEW_H + VIEW_H) % VIEW_H;
+          ctx.beginPath();
+          ctx.arc(mx, my, 1.3 + (i % 2) * 0.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (this.weather === 'afternoon') {
         const g = ctx.createLinearGradient(0, 0, VIEW_W, VIEW_H);
         g.addColorStop(0, 'rgba(255, 196, 102, 0.16)');
         g.addColorStop(1, 'rgba(234, 88, 12, 0.12)');
@@ -1921,7 +2019,28 @@ export class RugbyGameEngine {
             }
           }
         }
-        // Warm amber glow pools spilling from illustrated shopfront windows & doorways at Dusk!
+        // Pulsing warm amber halos around every British Zebra Crossing Belisha Beacon at Dusk!
+        if (m.crosswalks) {
+          const pulse = 0.72 + Math.sin(this.animClock * 5.2) * 0.28;
+          for (const cw of m.crosswalks) {
+            const cx = cw.x * TILE_SIZE - camX;
+            const cy = cw.y * TILE_SIZE - camY;
+            if (cx < -120 || cx > VIEW_W + 120 || cy < -120 || cy > VIEW_H + 120) continue;
+            const nx = -Math.sin(cw.angle);
+            const ny = Math.cos(cw.angle);
+            const beaconDist = (cw.widthTiles * 0.5 + 0.65) * TILE_SIZE;
+            for (const side of [-1, 1]) {
+              const bx = cx + nx * beaconDist * side;
+              const by = cy + ny * beaconDist * side - 26;
+              const grad = ctx.createRadialGradient(bx, by, 2, bx, by, 44);
+              grad.addColorStop(0, `rgba(251, 191, 36, ${(0.52 * pulse).toFixed(2)})`);
+              grad.addColorStop(1, 'rgba(251, 191, 36, 0)');
+              ctx.fillStyle = grad;
+              ctx.fillRect(bx - 44, by - 44, 88, 88);
+            }
+          }
+        }
+        // Warm amber glow pools & glowing cozy house windows across shops & Warwickshire terraces at Dusk!
         if (m.buildings) {
           for (const b of m.buildings) {
             const gx = (b.x + b.w / 2) * TILE_SIZE - camX;
@@ -1929,10 +2048,19 @@ export class RugbyGameEngine {
             if (gx < -140 || gx > VIEW_W + 140 || gy < -100 || gy > VIEW_H + 100) continue;
             const rad = Math.min(130, b.w * 15);
             const grad = ctx.createRadialGradient(gx, gy, 8, gx, gy, rad);
-            grad.addColorStop(0, 'rgba(254, 215, 110, 0.32)');
+            grad.addColorStop(0, b.hideSign ? 'rgba(254, 215, 110, 0.22)' : 'rgba(254, 215, 110, 0.34)');
             grad.addColorStop(1, 'rgba(254, 215, 110, 0)');
             ctx.fillStyle = grad;
             ctx.fillRect(gx - rad, gy - rad, rad * 2, rad * 2);
+            if (b.hideSign) {
+              // Cozy lit cottage/terrace window glints on residential facades
+              const wx1 = gx - b.w * 7;
+              const wx2 = gx + b.w * 7;
+              const wy = gy - 26;
+              ctx.fillStyle = 'rgba(254, 240, 138, 0.36)';
+              ctx.fillRect(wx1 - 5, wy, 10, 12);
+              ctx.fillRect(wx2 - 5, wy, 10, 12);
+            }
           }
         }
         ctx.restore();

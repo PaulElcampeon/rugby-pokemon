@@ -30,203 +30,236 @@ export function renderHeartGoldCharacter(kind, dir, stepFrame) {
         artist: { hair: '#1f2937', hairHi: '#4b5563', hat: '#7e22ce', coat: '#9333ea', coatDark: '#6b21a8', shirt: '#f3e8ff', pants: '#1e293b', skin: '#f7d3a8', eye: '#7e22ce' }
     };
     const p = palettes[kind];
-    const bob = f === 1 || f === 3 ? -2 : 0;
+    const bob = f === 1 || f === 3 ? -1.8 : 0;
     const cx = 18;
-    // Soft elliptical contact shadow
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.30)';
+    const ink = '#1e1b2e';
+    // Soft directional sunlit ground shadow (matching building cast shadows!)
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.24)';
     ctx.beginPath();
-    ctx.ellipse(cx, 43, 11, 4.5, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx + 2, 43.5, 11.5, 4.4, 0.08, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.16)';
+    ctx.beginPath();
+    ctx.ellipse(cx, 43, 8.5, 3.2, 0, 0, Math.PI * 2);
     ctx.fill();
     // Animated Legs & Trainers/Shoes
-    const leftSwing = f === 1 ? -2.5 : f === 3 ? 1.5 : 0;
-    const rightSwing = f === 3 ? -2.5 : f === 1 ? 1.5 : 0;
+    const leftSwing = f === 1 ? -2.4 : f === 3 ? 1.4 : 0;
+    const rightSwing = f === 3 ? -2.4 : f === 1 ? 1.4 : 0;
     const drawLeg = (lx, ly) => {
         ctx.fillStyle = p.pants;
         ctx.beginPath();
-        ctx.roundRect(lx, ly, 5.5, 7, 2);
+        ctx.roundRect(lx, ly, 5.2, 7, 2);
         ctx.fill();
-        ctx.strokeStyle = '#18181b';
-        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 1.2;
         ctx.stroke();
-        // Shoe with white trainer sole
+        // Sculpted trainer / leather brogue with sunlit toe highlight
         ctx.fillStyle = kind === 'player' ? '#dc2626' : '#334155';
         ctx.beginPath();
-        ctx.roundRect(lx - 0.5, ly + 5.5, 6.5, 4, 2);
+        ctx.roundRect(lx - 0.5, ly + 5.5, 6.2, 3.8, 2);
         ctx.fill();
         ctx.stroke();
         ctx.fillStyle = '#f8fafc';
-        ctx.fillRect(lx, ly + 8, 5, 1.3);
+        ctx.fillRect(lx, ly + 8, 5, 1.2);
     };
-    drawLeg(cx - 6.5, 34 + leftSwing);
+    drawLeg(cx - 6.2, 34 + leftSwing);
     drawLeg(cx + 1, 34 + rightSwing);
-    // Sculpted Jacket Torso (rounded chibi proportions, NOT boxy!)
+    // Sculpted Jacket Torso with warm top-left sunlit gradient!
     const torsoY = 23 + bob;
-    ctx.fillStyle = p.coat;
+    const coatGrad = ctx.createLinearGradient(cx - 8, torsoY, cx + 8, torsoY + 13);
+    coatGrad.addColorStop(0, p.coat);
+    coatGrad.addColorStop(1, p.coatDark);
+    ctx.fillStyle = coatGrad;
     ctx.beginPath();
-    ctx.roundRect(cx - 8, torsoY, 16, 13, 5);
+    ctx.roundRect(cx - 7.8, torsoY, 15.6, 12.8, 5);
     ctx.fill();
-    // Coat shadow along bottom edge
-    ctx.fillStyle = p.coatDark;
-    ctx.fillRect(cx - 7, torsoY + 9, 14, 3);
-    // Inner shirt + collar V
+    // Soft shoulder specular highlight
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+    ctx.beginPath();
+    ctx.ellipse(cx - 3.5, torsoY + 2.5, 3.5, 1.5, -0.2, 0, Math.PI * 2);
+    ctx.fill();
+    // Inner shirt + cozy Rugby town collar/scarf detail!
     if (dir !== 'up') {
         ctx.fillStyle = p.shirt;
         ctx.beginPath();
-        ctx.moveTo(cx - 3.5, torsoY + 1);
-        ctx.lineTo(cx + 3.5, torsoY + 1);
-        ctx.lineTo(cx + 2.5, torsoY + 11);
-        ctx.lineTo(cx - 2.5, torsoY + 11);
+        ctx.moveTo(cx - 3.4, torsoY + 1);
+        ctx.lineTo(cx + 3.4, torsoY + 1);
+        ctx.lineTo(cx + 2.3, torsoY + 10.8);
+        ctx.lineTo(cx - 2.3, torsoY + 10.8);
         ctx.closePath();
         ctx.fill();
     }
-    ctx.strokeStyle = '#18181b';
-    ctx.lineWidth = 1.6;
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 1.3;
     ctx.beginPath();
-    ctx.roundRect(cx - 8, torsoY, 16, 13, 5);
+    ctx.roundRect(cx - 7.8, torsoY, 15.6, 12.8, 5);
     ctx.stroke();
+    // Cozy crimson/gold scarf on Player!
+    if (kind === 'player') {
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath();
+        ctx.roundRect(cx - 6.5, torsoY - 0.5, 13, 3.2, 1.5);
+        ctx.fill();
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 1.0;
+        ctx.stroke();
+    }
     // Swinging Rounded Arms & Hands
     const drawArm = (ax, ay) => {
         ctx.fillStyle = p.coat;
         ctx.beginPath();
-        ctx.roundRect(ax, ay, 4.5, 8.5, 2.5);
+        ctx.roundRect(ax, ay, 4.2, 8.2, 2.2);
         ctx.fill();
-        ctx.strokeStyle = '#18181b';
-        ctx.lineWidth = 1.4;
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 1.15;
         ctx.stroke();
         ctx.fillStyle = p.skin;
         ctx.beginPath();
-        ctx.arc(ax + 2.2, ay + 8.5, 2.2, 0, Math.PI * 2);
+        ctx.arc(ax + 2.1, ay + 8.2, 2.0, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
     };
-    drawArm(cx - 11.5, torsoY + 1 - leftSwing * 0.6);
-    drawArm(cx + 7, torsoY + 1 - rightSwing * 0.6);
-    // Trainer Backpack when facing away!
+    drawArm(cx - 11.2, torsoY + 1.2 - leftSwing * 0.6);
+    drawArm(cx + 7.0, torsoY + 1.2 - rightSwing * 0.6);
+    // Trainer Explorer Backpack when facing away!
     if (dir === 'up' && kind === 'player') {
-        ctx.fillStyle = '#f59e0b';
+        const bagGrad = ctx.createLinearGradient(cx - 6, torsoY + 2, cx + 6, torsoY + 11);
+        bagGrad.addColorStop(0, '#fbbf24');
+        bagGrad.addColorStop(1, '#d97706');
+        ctx.fillStyle = bagGrad;
         ctx.beginPath();
-        ctx.roundRect(cx - 6.5, torsoY + 2, 13, 9.5, 3);
+        ctx.roundRect(cx - 6.2, torsoY + 2, 12.4, 9.2, 3);
         ctx.fill();
-        ctx.strokeStyle = '#18181b';
-        ctx.lineWidth = 1.4;
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 1.2;
         ctx.stroke();
-        ctx.fillStyle = '#fef08a';
-        ctx.fillRect(cx - 4.5, torsoY + 4.5, 9, 2);
+        ctx.fillStyle = '#fef9c3';
+        ctx.fillRect(cx - 4.2, torsoY + 4.4, 8.4, 1.8);
     }
-    // Sculpted Oval Anime/HeartGold Head
+    // Sculpted Oval Anime/HeartGold Head with warm sunlit skin gradient!
     const headY = 14 + bob;
-    ctx.fillStyle = p.skin;
+    const skinGrad = ctx.createRadialGradient(cx - 3, headY - 3, 1.5, cx, headY, 10);
+    skinGrad.addColorStop(0, '#ffe8cc');
+    skinGrad.addColorStop(0.55, p.skin);
+    skinGrad.addColorStop(1, '#d9a476');
+    ctx.fillStyle = skinGrad;
     ctx.beginPath();
-    ctx.ellipse(cx, headY, 9.5, 9, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx, headY, 9.2, 8.8, 0, 0, Math.PI * 2);
     ctx.fill();
-    // Subtle chin warmth shadow
-    ctx.fillStyle = 'rgba(180, 100, 60, 0.18)';
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 1.35;
     ctx.beginPath();
-    ctx.arc(cx, headY + 3, 7, 0.2, Math.PI - 0.2);
-    ctx.fill();
-    ctx.strokeStyle = '#18181b';
-    ctx.lineWidth = 1.7;
-    ctx.beginPath();
-    ctx.ellipse(cx, headY, 9.5, 9, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx, headY, 9.2, 8.8, 0, 0, Math.PI * 2);
     ctx.stroke();
     // Layered Hair & Hats
     if (dir === 'up') {
-        ctx.fillStyle = p.hair;
+        const hairGrad = ctx.createLinearGradient(cx, headY - 10, cx, headY + 8);
+        hairGrad.addColorStop(0, p.hairHi);
+        hairGrad.addColorStop(0.5, p.hair);
+        hairGrad.addColorStop(1, p.hair);
+        ctx.fillStyle = hairGrad;
         ctx.beginPath();
-        ctx.arc(cx, headY - 1, 9.8, 0, Math.PI * 2);
+        ctx.arc(cx, headY - 1, 9.5, 0, Math.PI * 2);
         ctx.fill();
-        ctx.fillStyle = p.hairHi;
+        // Hair gloss ribbon
+        ctx.fillStyle = 'rgba(255,255,255,0.22)';
         ctx.beginPath();
-        ctx.ellipse(cx, headY - 5, 6, 2.5, 0, 0, Math.PI * 2);
+        ctx.ellipse(cx - 1.5, headY - 5.2, 5.2, 1.8, -0.15, 0, Math.PI * 2);
         ctx.fill();
-        ctx.strokeStyle = '#18181b';
-        ctx.lineWidth = 1.6;
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 1.3;
         ctx.beginPath();
-        ctx.arc(cx, headY - 1, 9.8, 0, Math.PI * 2);
+        ctx.arc(cx, headY - 1, 9.5, 0, Math.PI * 2);
         ctx.stroke();
     }
     else if (dir === 'down') {
-        // Expressive Pokémon eyes with iris & specular shine!
-        for (const ex of [cx - 3.8, cx + 3.8]) {
-            ctx.fillStyle = '#111827';
+        // Expressive Pokémon HeartGold eyes with colored iris & dual catchlights!
+        for (const ex of [cx - 3.6, cx + 3.6]) {
+            ctx.fillStyle = '#0f172a';
             ctx.beginPath();
-            ctx.ellipse(ex, headY + 1.5, 1.9, 2.6, 0, 0, Math.PI * 2);
+            ctx.ellipse(ex, headY + 1.4, 1.8, 2.5, 0, 0, Math.PI * 2);
             ctx.fill();
             ctx.fillStyle = p.eye;
-            ctx.fillRect(ex - 1, headY + 1.8, 2, 1.5);
+            ctx.fillRect(ex - 0.9, headY + 1.8, 1.8, 1.5);
             ctx.fillStyle = '#ffffff';
-            ctx.fillRect(ex - 1, headY - 0.2, 1.3, 1.4);
+            ctx.fillRect(ex - 0.9, headY - 0.3, 1.2, 1.3);
         }
-        // Rosy cheeks + tiny smile
-        ctx.fillStyle = 'rgba(244, 114, 182, 0.35)';
-        ctx.fillRect(cx - 7, headY + 3.8, 2.5, 1.5);
-        ctx.fillRect(cx + 4.5, headY + 3.8, 2.5, 1.5);
-        // Swept hair bangs
+        // Warm rosy blush & gentle smile
+        ctx.fillStyle = 'rgba(244, 114, 182, 0.34)';
+        ctx.beginPath();
+        ctx.ellipse(cx - 5.8, headY + 4.0, 1.6, 0.9, 0, 0, Math.PI * 2);
+        ctx.ellipse(cx + 5.8, headY + 4.0, 1.6, 0.9, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#9a5b44';
+        ctx.lineWidth = 0.9;
+        ctx.beginPath();
+        ctx.arc(cx, headY + 4.4, 1.6, 0.15, Math.PI - 0.15);
+        ctx.stroke();
+        // Layered swept hair bangs
         ctx.fillStyle = p.hair;
         ctx.beginPath();
-        ctx.arc(cx, headY - 2, 10, Math.PI * 0.92, Math.PI * 2.08);
-        ctx.lineTo(cx + 7, headY - 1);
-        ctx.lineTo(cx + 3, headY - 4);
+        ctx.arc(cx, headY - 2, 9.7, Math.PI * 0.92, Math.PI * 2.08);
+        ctx.lineTo(cx + 6.8, headY - 1);
+        ctx.lineTo(cx + 2.8, headY - 3.8);
         ctx.lineTo(cx, headY - 1);
-        ctx.lineTo(cx - 4, headY - 4);
-        ctx.lineTo(cx - 8, headY - 1);
+        ctx.lineTo(cx - 3.8, headY - 3.8);
+        ctx.lineTo(cx - 7.5, headY - 1);
         ctx.closePath();
         ctx.fill();
-        ctx.strokeStyle = '#18181b';
-        ctx.lineWidth = 1.4;
+        ctx.fillStyle = p.hairHi;
+        ctx.beginPath();
+        ctx.ellipse(cx - 2, headY - 6.8, 4.5, 1.5, -0.1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 1.2;
         ctx.stroke();
     }
     else {
         const faceSign = dir === 'right' ? 1 : -1;
-        // Side profile eye
-        const ex = cx + faceSign * 4.5;
-        ctx.fillStyle = '#111827';
-        ctx.beginPath();
-        ctx.ellipse(ex, headY + 1.5, 1.7, 2.6, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(ex + (faceSign > 0 ? 0 : -1), headY - 0.2, 1.2, 1.4);
-        // Swept side hair
+        const ex = cx + faceSign * 4.3;
         ctx.fillStyle = p.hair;
         ctx.beginPath();
-        ctx.arc(cx - faceSign * 2, headY - 1.5, 9.5, 0, Math.PI * 2);
+        ctx.arc(cx - faceSign * 1.8, headY - 1.5, 9.2, 0, Math.PI * 2);
         ctx.fill();
-        // Carve face cheek cleanly
         ctx.fillStyle = p.skin;
         ctx.beginPath();
-        ctx.arc(cx + faceSign * 4, headY + 2, 5.5, 0, Math.PI * 2);
+        ctx.arc(cx + faceSign * 3.8, headY + 2, 5.4, 0, Math.PI * 2);
         ctx.fill();
-        // Re-draw eye on top
-        ctx.fillStyle = '#111827';
+        ctx.fillStyle = '#0f172a';
         ctx.beginPath();
-        ctx.ellipse(ex, headY + 1.5, 1.7, 2.5, 0, 0, Math.PI * 2);
+        ctx.ellipse(ex, headY + 1.4, 1.6, 2.4, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.fillStyle = '#ffffff';
-        ctx.fillRect(ex + (faceSign > 0 ? 0 : -1), headY - 0.2, 1.2, 1.3);
+        ctx.fillRect(ex + (faceSign > 0 ? 0 : -1), headY - 0.2, 1.1, 1.2);
     }
-    // Sculpted Trainer Cap / Hat with Visor & Poké-Emblem!
+    // Sculpted Trainer Cap / Hat with Sunlit Highlight & Poké-Emblem!
     if (p.hat) {
         ctx.fillStyle = p.hat;
         ctx.beginPath();
-        ctx.arc(cx, headY - 4.5, 10.2, Math.PI, Math.PI * 2);
+        ctx.arc(cx, headY - 4.4, 9.9, Math.PI, Math.PI * 2);
         ctx.closePath();
         ctx.fill();
-        ctx.strokeStyle = '#18181b';
-        ctx.lineWidth = 1.6;
+        ctx.fillStyle = 'rgba(255,255,255,0.24)';
+        ctx.beginPath();
+        ctx.ellipse(cx - 2.5, headY - 9.2, 4.0, 1.6, -0.25, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.arc(cx, headY - 4.4, 9.9, Math.PI, Math.PI * 2);
+        ctx.closePath();
         ctx.stroke();
-        // Cap visor bill
-        const vx = dir === 'left' ? cx - 13 : dir === 'right' ? cx - 1 : cx - 8;
-        const vw = dir === 'left' || dir === 'right' ? 14 : 16;
+        const vx = dir === 'left' ? cx - 12.5 : dir === 'right' ? cx - 1 : cx - 7.8;
+        const vw = dir === 'left' || dir === 'right' ? 13.5 : 15.6;
         ctx.fillStyle = p.hat;
         ctx.beginPath();
-        ctx.roundRect(vx, headY - 6, vw, 4, 2);
+        ctx.roundRect(vx, headY - 5.8, vw, 3.8, 2);
         ctx.fill();
         ctx.stroke();
         if (dir === 'down') {
-            // Crisp white half-moon Trainer emblem on front of cap!
             ctx.fillStyle = '#ffffff';
             ctx.beginPath();
-            ctx.arc(cx, headY - 6.5, 3.2, Math.PI, Math.PI * 2);
+            ctx.arc(cx, headY - 6.4, 3.0, Math.PI, Math.PI * 2);
             ctx.fill();
         }
     }
